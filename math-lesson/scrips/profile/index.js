@@ -100,9 +100,9 @@ function applyProfileAuthState(user) {
 
     $('#navGroupProfile').hide();
 
-    // signed out while on a page only an account has: back to the speed quiz
+    // signed out while on a page only an account has: back to the first page
     if ($('#content_profile, #content_progress, #content_city').hasClass('active')) {
-        bootstrap.Tab.getOrCreateInstance(document.getElementById('menu_speedquiz')).show();
+        bootstrap.Tab.getOrCreateInstance(document.getElementById('menu_finder')).show();
     }
 }
 

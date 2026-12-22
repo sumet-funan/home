@@ -585,7 +585,7 @@ input {
 }
 
 body.sq-running .learn-card,
-body.sq-running .home-shortcuts,
+body.sq-running .finder-back,
 body.sq-running .recovery-nudge,
 body.fq-running .recovery-nudge,
 body.fq-running .learn-card {
@@ -3438,16 +3438,9 @@ input[type=number] {
   user-select: none;
 }
 
-/* ---------- way into the lessons from the first page ---------- */
+/* ---------- first page ---------- */
 
-.home-shortcuts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-
-.home-finder {
+.home-quiz {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -3455,7 +3448,7 @@ input[type=number] {
   padding: 10px 20px;
   border: none;
   border-radius: var(--radius-lg);
-  background: var(--tint);
+  background: var(--speedquiz);
   color: var(--on-accent);
   font-size: 1.2rem;
   font-weight: 700;
@@ -3463,13 +3456,13 @@ input[type=number] {
   cursor: pointer;
 }
 
-.home-finder span {
+.home-quiz span {
   flex: 1;
 }
 
 /* the sidebar has its own sign-in button, and is always there on a wide screen */
 @media (min-width: 901px) {
-  .home-shortcuts .home-signin {
+  .home-signin {
     display: none !important;
   }
 }
@@ -4593,10 +4586,10 @@ input[type=number] {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 56px;
-  padding: 0 6px 0 18px;
-  border: 2px solid transparent;
-  border-radius: 28px;
+  min-height: 64px;
+  padding: 0 10px 0 22px;
+  border: 2px solid var(--border);
+  border-radius: 32px;
   background: var(--card-bg);
   color: var(--muted);
 }
@@ -4613,7 +4606,7 @@ input[type=number] {
   outline: none;
   background: transparent;
   color: var(--text);
-  font-size: 1.15rem;
+  font-size: 1.25rem;
 }
 
 .finder-search input::placeholder {

@@ -1,4 +1,4 @@
-// The page for finding a lesson: a search box over every grade, then the child's
+// The first page, for finding a lesson: a search box over every grade, then the child's
 // own grade as cards in five groups. The sidebar stays the one list of lessons;
 // this page reads it, so a lesson added to the menu turns up here by itself.
 
@@ -57,7 +57,7 @@ const FINDER_WORDS = [
     [/เฉลี่ย/, 'หาค่าเฉลี่ย'],
 ];
 
-var finderState = { grade: null, query: '', stats: [], owner: null };
+var finderState = { grade: null, profileGrade: '', query: '', stats: [], owner: null };
 
 function finderGradeLabel(grade) {
     return 'ป.' + grade.slice(1);
@@ -224,6 +224,7 @@ function renderFinder() {
     }
     $('#finderClearBtn').toggle(!!finderState.query);
     $('#finderGradeRow').toggleClass('is-asking', !finderState.grade);
+    $('#homeQuizBtn').toggle(!query);
 
     if (query) {
         let found = finderSearch(query);
@@ -260,6 +261,11 @@ function finderStartGrade() {
 function openFinder() {
     let owner = currentUserId;
 
+    // a grade changed in the profile replaces the one picked here
+    if (finderState.profileGrade !== menuGradeApplied) {
+        finderState.profileGrade = menuGradeApplied;
+        finderState.grade = null;
+    }
     finderState.grade = finderState.grade || finderStartGrade();
     renderFinder();
     fetchLessonStats('all').then(function (stats) {
@@ -275,7 +281,9 @@ function showFinder() {
 }
 
 $(document).on('shown.bs.tab', '#menu_finder', openFinder);
-$('#homeFinderBtn').on('click', showFinder);
+$('#homeQuizBtn').on('click', function () {
+    bootstrap.Tab.getOrCreateInstance(document.getElementById('menu_speedquiz')).show();
+});
 $(document).on('click', '.finder-back', showFinder);
 
 $('#finderSearch').on('input', function () {
@@ -317,7 +325,7 @@ supabaseClient.auth.onAuthStateChange(function (event, session) {
     if (owner === finderState.owner) {
         return;
     }
-    finderState = { grade: null, query: '', stats: [], owner: owner };
+    finderState = { grade: null, profileGrade: '', query: '', stats: [], owner: owner };
     $('#finderSearch').val('');
     if ($('#content_finder').hasClass('active')) {
         setTimeout(openFinder, 0);
@@ -330,3 +338,7 @@ $('#list-tab .nav-group-items .nav-menu-item').each(function () {
         '<button type="button" class="finder-back"><i class="bi bi-search"></i> หาบทเรียนอื่น</button>'
     );
 });
+
+// It is the page the app opens on. Waiting for the session keeps a child who is
+// signed in from being asked for a grade the profile already has.
+supabaseClient.auth.getSession().then(openFinder);

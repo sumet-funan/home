@@ -111,7 +111,7 @@
       </div>
       <div class="nav-menu" id="list-tab" role="tablist">
         <div class="nav-group">
-          <a class="nav-menu-item" id="menu_finder" data-bs-toggle="list" href="#content_finder" role="tab"
+          <a class="nav-menu-item active" id="menu_finder" data-bs-toggle="list" href="#content_finder" role="tab"
             aria-controls="content_finder" data-op="progress">
             <i class="bi bi-search"></i><span>หาบทเรียน</span>
           </a>
@@ -131,7 +131,7 @@
           </a>
         </div>
         <div class="nav-group">
-          <a class="nav-menu-item active" id="menu_speedquiz" data-bs-toggle="list" href="#content_speedquiz" role="tab"
+          <a class="nav-menu-item" id="menu_speedquiz" data-bs-toggle="list" href="#content_speedquiz" role="tab"
             aria-controls="content_speedquiz" data-op="speedquiz">
             <i class="bi bi-stopwatch-fill"></i><span>ฝึกคำนวณเร็ว</span>
           </a>
@@ -422,7 +422,7 @@
           aria-expanded="false" aria-controls="appSidebar">
           <i class="bi bi-layout-sidebar toggle-sidebar"></i>
           <i class="bi bi-chevron-left toggle-back"></i>
-          <span class="toggle-label">บทเรียน</span>
+          <span class="toggle-label">เมนู</span>
         </button>
         <span class="app-navbar-title" id="appNavbarTitle" aria-hidden="true"></span>
       </header>
@@ -436,10 +436,10 @@
       </div>
       <div class="tab-content">
 
-        <div class="tab-pane fade" id="content_finder" role="tabpanel" aria-labelledby="menu_finder">
+        <div class="tab-pane fade show active" id="content_finder" role="tabpanel" aria-labelledby="menu_finder">
           <div class="operation-panel" data-op="progress">
             <div class="panel-header">
-              <h2><i class="bi bi-search"></i> หาบทเรียน</h2>
+              <h2><i class="bi bi-search"></i> วันนี้อยากฝึกเรื่องอะไร</h2>
               <p>พิมพ์เรื่องที่อยากฝึก หรือแตะการ์ดด้านล่าง</p>
             </div>
             <div class="panel-body">
@@ -450,6 +450,9 @@
                 <button type="button" id="finderClearBtn" aria-label="ล้างคำค้น" style="display: none;"><i class="bi bi-x-circle-fill"></i></button>
               </div>
               <p class="finder-status" id="finderStatus" role="status"></p>
+              <button type="button" class="home-quiz" id="homeQuizBtn">
+                <i class="bi bi-stopwatch-fill"></i><span>ฝึกคำนวณเร็ว</span><i class="bi bi-chevron-right"></i>
+              </button>
               <div class="finder-grade-row" id="finderGradeRow">
                 <div id="finderRecent"></div>
                 <strong class="finder-ask">เรียนอยู่ชั้นไหน</strong>
@@ -463,6 +466,9 @@
                 </div>
               </div>
               <div class="finder-results" id="finderResults"></div>
+              <button type="button" class="home-signin" id="homeSigninBtn" style="display: none;">
+                <i class="bi bi-person-circle"></i> เข้าสู่ระบบเพื่อเก็บความก้าวหน้า
+              </button>
             </div>
           </div>
         </div>
@@ -2580,16 +2586,9 @@
           </div>
         </div>
 
-        <div class="tab-pane fade show active" id="content_speedquiz" role="tabpanel" aria-labelledby="menu_speedquiz">
+        <div class="tab-pane fade" id="content_speedquiz" role="tabpanel" aria-labelledby="menu_speedquiz">
           <div class="operation-panel" data-op="speedquiz">
-            <div class="home-shortcuts" id="homeShortcuts">
-              <button type="button" class="home-finder" id="homeFinderBtn">
-                <i class="bi bi-search"></i><span>หาบทเรียน</span><i class="bi bi-chevron-right"></i>
-              </button>
-              <button type="button" class="home-signin" id="homeSigninBtn" style="display: none;">
-                <i class="bi bi-person-circle"></i> เข้าสู่ระบบเพื่อเก็บความก้าวหน้า
-              </button>
-            </div>
+            <button type="button" class="finder-back"><i class="bi bi-search"></i> หาบทเรียน</button>
             <div class="panel-header">
               <h2><i class="bi bi-stopwatch-fill"></i> แบบฝึกคำนวณเร็ว</h2>
               <p>เลือกแบบฝึกที่ต้องการ แล้วกดเริ่ม<br>
