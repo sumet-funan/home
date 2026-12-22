@@ -281,8 +281,16 @@ function buildReadingTest() {
         add(1, 'order', RT_ORDER_POINTS, 'ท 2.1 ป.1/2', rtOrderItem(scene));
     });
     let kinds = shuffleList(RT_SENTENCE_MIX.concat(shuffleList(RT_SENTENCE_KINDS).slice(0, 10 - RT_SENTENCE_MIX.length)));
+    // value and sign come up twice, so draw again until the answer is a new one
+    let asked = {};
     kinds.forEach(function (kind) {
-        add(2, 'choice', 2, 'ท 1.1 ป.1/2', rtSentenceItem(kind));
+        let item, key;
+        do {
+            item = rtSentenceItem(kind);
+            key = kind + ':' + item.options[item.correct];
+        } while (asked[key]);
+        asked[key] = true;
+        add(2, 'choice', 2, 'ท 1.1 ป.1/2', item);
     });
     shuffleList(rtPassages()).slice(0, 5).forEach(function (passage) {
         let figure = `${rtPicture(passage[0])}<div class="rt-passage">${escapeLessonText(passage[1])}</div>`;
