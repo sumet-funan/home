@@ -3,12 +3,30 @@ var speedQuizObj = {
     size: 100,
     kind: "count",     // "count" = finish a fixed set, "timed" = as many as possible
     layout: "sheet",   // "sheet" = one question per card, "grid" = shared headers
+    answer: "typed",   // "typed" = fill in the boxes, "choice" = tap one of three
     questions: [],
+    current: 0,        // the question on screen, for "choice"
+    shownAt: 0,
     rowHeaders: [],
     colHeaders: [],
     running: false,
     startTime: 0,
     timerInterval: null,
+}
+
+// The page is one of three things at a time: "setup" to choose the drill,
+// "running" with only the questions under a thin bar, and "result".
+function showSpeedQuizStage(stage) {
+    let panel = $('#speedQuizPanel');
+    let isNew = panel.attr('data-stage') !== stage;
+
+    panel.attr('data-stage', stage);
+    $('body').toggleClass('sq-running', stage === 'running');
+    // picking an option stays on the same stage, and must not move the page
+    if (isNew && $('#content_speedquiz').hasClass('active')) {
+        appMain.scrollTop = 0;
+        updateNavbar();
+    }
 }
 
 const SPEED_QUIZ_TIMED_SECONDS = 60;
@@ -74,7 +92,7 @@ function generateSpeedQuizQuestions() {
     // keyboard navigation stay identical; only the drawing differs.
     let wanted = speedQuizQuestionCount();
 
-    if (speedQuizObj.layout === 'grid') {
+    if (speedQuizUsesTable()) {
         // rows repeat once the digit set runs out, which timed rounds need
         speedQuizObj.rowHeaders = [];
         while (speedQuizObj.rowHeaders.length < wanted / 10) {
@@ -113,6 +131,11 @@ function generateSpeedQuizQuestions() {
         });
 }
 
+// three choices show one question at a time, so there is no layout to pick
+function speedQuizUsesTable() {
+    return speedQuizObj.layout === 'grid' && speedQuizObj.answer === 'typed';
+}
+
 function speedQuizSymbol() {
     return speedQuizObj.mode === '*' ? '×' : speedQuizObj.mode;
 }
@@ -126,17 +149,8 @@ function speedQuizInputHtml(index) {
 const SPEED_QUIZ_MODE_NAMES = { '+': 'บวก', '-': 'ลบ', '*': 'คูณ' };
 
 function renderSpeedQuizSheet() {
-    // The sign is not repeated on every card -- the whole round uses one
-    // operation -- so it is shown once in a chip that stays in view while
-    // scrolling, or a child partway down has no way to check which it is.
-    // It lives outside the grid wrapper: that wrapper scrolls horizontally for
-    // the table layout, and a sticky child sticks to its scroll container
-    // rather than the page, so inside it the chip just scrolled away.
-    $('#speedQuizOperatorHint')
-        .html('<span class="sq-hint-symbol">' + speedQuizSymbol() + '</span>' +
-              (SPEED_QUIZ_MODE_NAMES[speedQuizObj.mode] || ''))
-        .show();
-
+    // The sign is not on the cards: the whole round uses one operation, and the
+    // bar above keeps it in view.
     let cards = speedQuizObj.questions.map(function (q, i) {
         return '<div class="speed-quiz-item">' +
             '<span class="sq-first">' + q.a + '</span>' +
@@ -168,13 +182,11 @@ function renderSpeedQuizTable() {
     });
     html += '</tbody></table>';
 
-    // the table shows the operator in its own corner cell already
-    $('#speedQuizOperatorHint').hide();
     $('#speedQuizGrid').removeClass('speed-quiz-sheet').html(html);
 }
 
 function renderSpeedQuizGrid() {
-    if (speedQuizObj.layout === 'grid') {
+    if (speedQuizUsesTable()) {
         renderSpeedQuizTable();
         return;
     }
@@ -208,9 +220,10 @@ function updateSpeedQuizTimerDisplay() {
 }
 
 function getSpeedQuizStorageKey() {
-    return speedQuizObj.kind === 'timed'
+    let key = speedQuizObj.kind === 'timed'
         ? 'speedQuizBestScore_' + speedQuizObj.mode
         : 'speedQuizBestTime_' + speedQuizObj.mode + '_' + speedQuizObj.size;
+    return speedQuizObj.answer === 'choice' ? key + '_choice' : key;
 }
 
 function getLocalSpeedQuizBestTime() {
@@ -242,23 +255,25 @@ function loadSpeedQuizBestTime() {
     let localBest = getLocalSpeedQuizBestTime();
 
     let kind = speedQuizObj.kind;
-    $('#speedQuizBestTime').text(formatSpeedQuizBest(localBest));
+    let answer = speedQuizObj.answer;
+    $('.sq-best').text(formatSpeedQuizBest(localBest));
 
     if (typeof fetchBestQuizResult !== 'function') {
         return;
     }
 
-    fetchBestQuizResult(mode, kind === 'timed' ? SPEED_QUIZ_TIMED_SECONDS : size, kind)
+    fetchBestQuizResult(mode, kind === 'timed' ? SPEED_QUIZ_TIMED_SECONDS : size, kind, answer)
         .then(function (remoteBest) {
             // the selection may have changed while the request was in flight
-            if (speedQuizObj.mode !== mode || speedQuizObj.size !== size || speedQuizObj.kind !== kind) {
+            if (speedQuizObj.mode !== mode || speedQuizObj.size !== size || speedQuizObj.kind !== kind ||
+                speedQuizObj.answer !== answer) {
                 return;
             }
             let best = localBest;
             if (remoteBest !== null && isBetterSpeedQuizResult(remoteBest, best)) {
                 best = remoteBest;
             }
-            $('#speedQuizBestTime').text(formatSpeedQuizBest(best));
+            $('.sq-best').text(formatSpeedQuizBest(best));
         });
 }
 
@@ -273,44 +288,44 @@ function saveSpeedQuizBestTime(value) {
     return isNewRecord;
 }
 
-function showSpeedQuizFeedback(correctCount, elapsedMs, isNewRecord, answeredCount, endedByTimeout) {
-    let $feedback = $('#feedbackSpeedQuiz');
+function showSpeedQuizResult(correctCount, elapsedMs, isNewRecord, answeredCount, endedByTimeout) {
+    let isTimed = speedQuizObj.kind === 'timed';
+    let isPerfect = !isTimed && correctCount === speedQuizObj.size;
+    let title = isTimed
+        ? (endedByTimeout ? 'หมดเวลา! ทำถูก' : 'จบรอบ! ทำถูก')
+        : (isPerfect ? 'เก่งมาก ถูกทั้งหมด' : 'ทำถูก');
 
-    $feedback.removeClass('show is-correct is-incorrect');
-    void $feedback[0].offsetWidth;
-
-    let message;
-    let good;
-
-    if (speedQuizObj.kind === 'timed') {
-        good = correctCount > 0;
-        message = '<i class="bi bi-stopwatch-fill"></i> ' +
-            (endedByTimeout ? 'หมดเวลา! ' : 'จบรอบ! ') +
-            'ทำถูก ' + correctCount + ' ข้อ จากที่ตอบ ' + answeredCount + ' ข้อ' +
-            (isNewRecord ? ' (สถิติใหม่!)' : '');
-    } else {
-        good = correctCount === speedQuizObj.size;
-        message = good
-            ? '<i class="bi bi-check-circle-fill"></i> ถูกทั้งหมด ' + speedQuizObj.size + ' ข้อ! เวลา ' + formatSpeedQuizTime(elapsedMs) + (isNewRecord ? ' (สถิติใหม่!)' : '')
-            : '<i class="bi bi-x-circle-fill"></i> ถูก ' + correctCount + ' จาก ' + speedQuizObj.size + ' ข้อ ลองใหม่อีกครั้งนะ';
+    $('#speedQuizResultTitle').text(title);
+    $('#speedQuizResultScore').text(isTimed ? correctCount + ' ข้อ' : correctCount + ' / ' + speedQuizObj.size);
+    $('#speedQuizRecord').toggle(isNewRecord);
+    $('#speedQuizResultLabel').text(isTimed ? 'ตอบไป' : 'เวลา');
+    $('#speedQuizResultValue').text(isTimed ? answeredCount + ' ข้อ' : formatSpeedQuizTime(elapsedMs));
+    $('#speedQuizReviewNote')
+        .text(correctCount < answeredCount ? 'ช่องสีแดงคือข้อที่ยังไม่ถูก' : '')
+        .toggle(correctCount < answeredCount);
+    // an open keyboard would cover the result
+    if (document.activeElement) {
+        document.activeElement.blur();
     }
-
-    $feedback
-        .addClass(good ? 'is-correct' : 'is-incorrect')
-        .html(message)
-        .addClass('show');
+    showSpeedQuizStage('result');
 }
 
 function finishSpeedQuiz(endedByTimeout) {
     speedQuizObj.running = false;
     clearInterval(speedQuizObj.timerInterval);
     updateSpeedQuizTimerDisplay();
-    $('#speedQuizSubmitBtn').hide();
-    applySpeedQuizStartButton();
-    $('body').removeClass('sq-running');
 
     let elapsed = Date.now() - speedQuizObj.startTime;
     let correctCount = 0;
+
+    if (speedQuizObj.answer === 'choice') {
+        // the review is the same sheet, filled in with what was tapped
+        renderSpeedQuizSheet();
+        $('.speed-quiz-input').each(function (i) {
+            let picked = speedQuizObj.questions[i].picked;
+            $(this).val(picked === undefined ? '' : picked);
+        });
+    }
 
     let answeredCount = 0;
     let typedCount = 0;
@@ -324,7 +339,7 @@ function finishSpeedQuiz(endedByTimeout) {
         // A timed round always ends with far more questions untouched than
         // attempted; marking those red would bury the ones actually answered.
         if (raw === '' && speedQuizObj.kind === 'timed') {
-            $item.removeClass('correct incorrect');
+            $item.removeClass('correct incorrect').addClass('is-untouched');
             return;
         }
 
@@ -350,7 +365,8 @@ function finishSpeedQuiz(endedByTimeout) {
             isTimed ? SPEED_QUIZ_TIMED_SECONDS : speedQuizObj.size,
             correctCount,
             isTimed ? SPEED_QUIZ_TIMED_SECONDS * 1000 : elapsed,
-            speedQuizObj.kind
+            speedQuizObj.kind,
+            speedQuizObj.answer
         );
     }
 
@@ -366,20 +382,69 @@ function finishSpeedQuiz(endedByTimeout) {
         ? (correctCount > 0 && saveSpeedQuizBestTime(correctCount))
         : (correctCount === speedQuizObj.size && saveSpeedQuizBestTime(elapsed));
 
-    showSpeedQuizFeedback(correctCount, elapsed, isNewRecord, answeredCount, !!endedByTimeout);
+    showSpeedQuizResult(correctCount, elapsed, isNewRecord, answeredCount, !!endedByTimeout);
 }
 
-// One button, two jobs: start a round, or abandon the one in progress. It used
-// to restart silently while running, which is a surprising thing for the button
-// you just pressed to begin to do.
-function applySpeedQuizStartButton() {
-    let running = speedQuizObj.running;
-    $('#speedQuizStartBtn')
-        .toggleClass('is-stop', running)
-        .html(running
-            ? 'หยุดทำโจทย์ <i class="bi bi-stop-fill"></i>'
-            : 'เริ่มทำโจทย์ <i class="bi bi-play-fill"></i>');
+/* ---------- three choices ---------- */
+
+// A second tap this soon was aimed at the question before.
+const SPEED_QUIZ_DOUBLE_TAP_MS = 250;
+
+// The right answer and two near misses, in order of size. How many of the two
+// are smaller is drawn first: always one either side would make the middle
+// button the answer.
+function speedQuizChoicesFor(question) {
+    let answer = question.expected;
+    let near = [answer - 2, answer - 1, answer + 1, answer + 2];
+    if (speedQuizObj.mode === '*') {
+        // the neighbours in the times table, which is where the slips land
+        near.push(answer - question.a, answer + question.a, answer - question.b, answer + question.b);
+    } else {
+        near.push(answer + 10);
+        // 0 for 9 + 1 would be too easy to rule out
+        if (answer > 10) {
+            near.push(answer - 10);
+        }
+    }
+
+    let wrong = shuffleSpeedQuizArray(Array.from(new Set(near)).filter(function (n) {
+        return n >= 0 && n !== answer;
+    }));
+    let smaller = wrong.filter(function (n) { return n < answer; });
+    let larger = wrong.filter(function (n) { return n > answer; });
+    let below = Math.min(Math.floor(Math.random() * 3), smaller.length);
+
+    return smaller.slice(0, below)
+        .concat(answer, larger.slice(0, 2 - below))
+        .sort(function (x, y) { return x - y; });
 }
+
+function showSpeedQuizChoice() {
+    let question = speedQuizObj.questions[speedQuizObj.current];
+    let choices = speedQuizChoicesFor(question);
+
+    $('#speedQuizChoiceCount').text('ข้อ ' + (speedQuizObj.current + 1) +
+        (speedQuizObj.kind === 'timed' ? '' : ' / ' + speedQuizObj.size));
+    $('#speedQuizChoiceQuestion').text(question.a + ' ' + (speedQuizObj.mode === '-' ? '−' : speedQuizSymbol()) + ' ' + question.b);
+    $('#speedQuizChoices .sq-choice-btn').each(function (i) {
+        $(this).text(choices[i]);
+    });
+    speedQuizObj.shownAt = Date.now();
+}
+
+$('#speedQuizChoices').on('click', '.sq-choice-btn', function () {
+    if (!speedQuizObj.running || Date.now() - speedQuizObj.shownAt < SPEED_QUIZ_DOUBLE_TAP_MS) {
+        return;
+    }
+    speedQuizObj.questions[speedQuizObj.current].picked = +$(this).text();
+    speedQuizObj.current++;
+
+    if (speedQuizObj.current === speedQuizObj.questions.length) {
+        finishSpeedQuiz();
+        return;
+    }
+    showSpeedQuizChoice();
+});
 
 function stopSpeedQuizRound() {
     // abandons without marking: stopping is not the same as submitting, and
@@ -388,25 +453,32 @@ function stopSpeedQuizRound() {
     resetSpeedQuizForNewSelection();
 }
 
-function startSpeedQuiz() {
-    if (speedQuizObj.running) {
-        confirmSpeedQuizLeave(
-            stopSpeedQuizRound,
-            'ถ้าหยุดตอนนี้ ข้อที่ทำไว้จะหายไปและจะไม่ถูกตรวจ ต้องการหยุดหรือไม่?',
-            'หยุดทำโจทย์'
-        );
-        return;
-    }
-    beginSpeedQuizRound();
-}
+$('#speedQuizStartBtn, #speedQuizAgainBtn').on('click', beginSpeedQuizRound);
+$('#speedQuizChangeBtn').on('click', resetSpeedQuizForNewSelection);
+
+$('#speedQuizStopBtn').on('click', function () {
+    confirmSpeedQuizLeave(
+        stopSpeedQuizRound,
+        'ถ้าหยุดตอนนี้ ข้อที่ทำไว้จะหายไปและจะไม่ถูกตรวจ ต้องการหยุดหรือไม่?',
+        'หยุดทำโจทย์'
+    );
+});
 
 function beginSpeedQuizRound() {
     clearInterval(speedQuizObj.timerInterval);
 
     generateSpeedQuizQuestions();
-    renderSpeedQuizGrid();
-
-    $('#feedbackSpeedQuiz').removeClass('show is-correct is-incorrect').text('');
+    let isChoice = speedQuizObj.answer === 'choice';
+    $('#speedQuizPanel').attr('data-answer', speedQuizObj.answer);
+    if (isChoice) {
+        speedQuizObj.current = 0;
+        $('#speedQuizGrid').empty();
+        showSpeedQuizChoice();
+    } else {
+        renderSpeedQuizGrid();
+    }
+    $('#speedQuizReviewNote').hide();
+    $('#speedQuizOperator').html('<span>' + speedQuizSymbol() + '</span> ' + SPEED_QUIZ_MODE_NAMES[speedQuizObj.mode]);
     $('#speedQuizTimer')
         .removeClass('is-running-out')
         .text(speedQuizObj.kind === 'timed' ? formatSpeedQuizTime(SPEED_QUIZ_TIMED_SECONDS * 1000) : '00:00');
@@ -415,27 +487,17 @@ function beginSpeedQuizRound() {
     speedQuizObj.startTime = Date.now();
     speedQuizObj.timerInterval = setInterval(updateSpeedQuizTimerDisplay, 250);
 
-    $('#speedQuizSubmitBtn').show();
-    applySpeedQuizStartButton();
-    $('body').addClass('sq-running');
+    // before the focus: a hidden field cannot take it
+    showSpeedQuizStage('running');
     $('.speed-quiz-input[data-index="0"]').trigger('focus');
 }
 
 function resetSpeedQuizForNewSelection() {
     clearInterval(speedQuizObj.timerInterval);
     speedQuizObj.running = false;
-    $('#speedQuizSubmitBtn').hide();
-    applySpeedQuizStartButton();
-    $('body').removeClass('sq-running');
-    $('#speedQuizTimer')
-        .removeClass('is-running-out')
-        .text(speedQuizObj.kind === 'timed' ? formatSpeedQuizTime(SPEED_QUIZ_TIMED_SECONDS * 1000) : '00:00');
     $('#speedQuizGrid').empty();
-    // the chip labels the questions, so it goes when they do -- otherwise it
-    // hangs there on its own after stopping or changing an option
-    $('#speedQuizOperatorHint').hide();
-    $('#feedbackSpeedQuiz').removeClass('show is-correct is-incorrect').text('');
-
+    showSpeedQuizStage('setup');
+    saveSpeedQuizChoices();
     loadSpeedQuizBestTime();
 }
 
@@ -467,8 +529,9 @@ function applySpeedQuizKindUI() {
     let timed = speedQuizObj.kind === 'timed';
     // hide the whole row, otherwise its label sits there labelling nothing
     $('#speedQuizSizeOption').toggle(!timed);
+    $('#speedQuizLayoutOption').toggle(speedQuizObj.answer === 'typed');
     $('#speedQuizTimerLabel').text(timed ? 'เวลาที่เหลือ' : 'เวลา');
-    $('#speedQuizBestLabel').text(timed ? 'ทำได้มากที่สุด' : 'สถิติที่ดีที่สุด');
+    $('.sq-best-label').text(timed ? 'ทำได้มากที่สุด' : 'สถิติที่ดีที่สุด');
 }
 
 $('#speedQuizKindPicker').on('click', '.mode-btn', function () {
@@ -492,6 +555,15 @@ $('#speedQuizLayoutPicker').on('click', '.mode-btn', function () {
 
         resetSpeedQuizForNewSelection();
     });
+});
+
+$('#speedQuizAnswerPicker').on('click', '.mode-btn', function () {
+    $('#speedQuizAnswerPicker .mode-btn').removeClass('active');
+    $(this).addClass('active');
+    speedQuizObj.answer = $(this).data('answer');
+
+    applySpeedQuizKindUI();
+    resetSpeedQuizForNewSelection();
 });
 
 function advanceSpeedQuizFocus(index) {
@@ -567,6 +639,13 @@ $(document).on('show.bs.tab', '[data-bs-toggle="list"]', function (e) {
     });
 });
 
+// a finished round is gone when the child comes back, ready for the next one
+$(document).on('hidden.bs.tab', '#menu_speedquiz', function () {
+    if (!speedQuizObj.running) {
+        resetSpeedQuizForNewSelection();
+    }
+});
+
 // closing the tab / refreshing / navigating away entirely
 window.addEventListener('beforeunload', function (e) {
     if (speedQuizObj.running) {
@@ -580,4 +659,41 @@ supabaseClient.auth.onAuthStateChange(function () {
     loadSpeedQuizBestTime();
 });
 
+/* ---------- the drill chosen last time ---------- */
+
+const SPEED_QUIZ_CHOICES_KEY = 'speedQuizChoices';
+const SPEED_QUIZ_PICKERS = { mode: '#speedQuizModePicker', kind: '#speedQuizKindPicker', size: '#speedQuizSizePicker', layout: '#speedQuizLayoutPicker', answer: '#speedQuizAnswerPicker' };
+
+function saveSpeedQuizChoices() {
+    try {
+        localStorage.setItem(SPEED_QUIZ_CHOICES_KEY, JSON.stringify({
+            mode: speedQuizObj.mode, kind: speedQuizObj.kind, size: speedQuizObj.size, layout: speedQuizObj.layout, answer: speedQuizObj.answer,
+        }));
+    } catch (e) {
+        // private browsing: the choices last until the page is closed
+    }
+}
+
+function restoreSpeedQuizChoices() {
+    let saved = null;
+    try {
+        saved = JSON.parse(localStorage.getItem(SPEED_QUIZ_CHOICES_KEY));
+    } catch (e) {
+        // unreadable: start from the usual choices
+    }
+
+    Object.keys(SPEED_QUIZ_PICKERS).forEach(function (choice) {
+        let $buttons = $(SPEED_QUIZ_PICKERS[choice] + ' .mode-btn');
+        // only something the page still offers
+        let $btn = $buttons.filter(function () { return saved && $(this).data(choice) === saved[choice]; });
+        if ($btn.length) {
+            $buttons.removeClass('active');
+            $btn.addClass('active');
+            speedQuizObj[choice] = saved[choice];
+        }
+    });
+    applySpeedQuizKindUI();
+}
+
+restoreSpeedQuizChoices();
 loadSpeedQuizBestTime();

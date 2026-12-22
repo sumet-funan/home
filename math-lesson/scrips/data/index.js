@@ -139,7 +139,7 @@ function recordAttempt(lessonId, isCorrect, expression, responseMs) {
     }
 }
 
-function recordQuizResult(mode, size, correctCount, durationMs, kind) {
+function recordQuizResult(mode, size, correctCount, durationMs, kind, answerBy) {
     if (!currentUserId) {
         return;
     }
@@ -150,7 +150,8 @@ function recordQuizResult(mode, size, correctCount, durationMs, kind) {
         size: size,
         correct_count: correctCount,
         duration_ms: durationMs,
-        kind: kind || 'count'
+        kind: kind || 'count',
+        answer_by: answerBy || 'typed'
     };
 
     supabaseClient.from('quiz_results').insert(row).then(function (result) {
@@ -271,7 +272,7 @@ function fetchDailyActivity() {
 
 // Two different notions of "best": a fixed-count round is the fastest perfect
 // run, a timed one is the highest score. Returns whichever this kind means.
-function fetchBestQuizResult(mode, size, kind) {
+function fetchBestQuizResult(mode, size, kind, answerBy) {
     if (!currentUserId) {
         return Promise.resolve(null);
     }
@@ -282,7 +283,8 @@ function fetchBestQuizResult(mode, size, kind) {
         .select(timed ? 'correct_count' : 'duration_ms')
         .eq('mode', mode)
         .eq('size', size)
-        .eq('kind', kind || 'count');
+        .eq('kind', kind || 'count')
+        .eq('answer_by', answerBy || 'typed');
 
     if (!timed) {
         query = query.eq('correct_count', size);   // only perfect runs count
@@ -385,7 +387,7 @@ function fetchQuizBests(range) {
     let since = rangeStartISO(range);
     let query = supabaseClient
         .from('quiz_results')
-        .select('kind, mode, size, duration_ms, correct_count');
+        .select('kind, answer_by, mode, size, duration_ms, correct_count');
 
     if (since) {
         query = query.gte('created_at', since);
