@@ -42,15 +42,6 @@ $('#list-tab').on('shown.bs.collapse', function () {
 $('#sidebarToggleBtn').on('click', revealActiveMenuItem);
 $(document).on('shown.bs.tab', '[data-bs-toggle="list"]', revealActiveMenuItem);
 
-$('#homeShortcuts').on('click', '.home-shortcut', function () {
-    let group = document.getElementById('group-' + $(this).data('group'));
-
-    openSidebar();
-    menuScrollTarget = group;
-    showMenuGroup(group);
-    scrollMenuTo(group);
-});
-
 $('#homeSigninBtn').on('click', function () {
     $('#appAccountSignInBtn').trigger('click');
 });
@@ -62,8 +53,6 @@ function applyMenuGrade(grade) {
     }
 
     menuGradeApplied = grade;
-    $('.home-shortcut').removeClass('is-mine');
-    $('.home-shortcut[data-group="' + grade + '"]').addClass('is-mine');
 
     let group = document.getElementById('group-' + grade);
     if (group) {

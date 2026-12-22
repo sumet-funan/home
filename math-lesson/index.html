@@ -88,7 +88,7 @@
   </script>
   <link rel="stylesheet" href="bootstrap-5.3.3-dist/css/bootstrap.min.css" onerror="assetFailed()">
   <link rel="stylesheet" href="bootstrap-icons-1.11.3/font/bootstrap-icons.min.css" onerror="assetFailed()">
-  <link rel="stylesheet" href="style.css?v=4.36.1" onerror="assetFailed()">
+  <link rel="stylesheet" href="style.css?v=4.37.0" onerror="assetFailed()">
 </head>
 
 <body>
@@ -110,6 +110,12 @@
         </button>
       </div>
       <div class="nav-menu" id="list-tab" role="tablist">
+        <div class="nav-group">
+          <a class="nav-menu-item" id="menu_finder" data-bs-toggle="list" href="#content_finder" role="tab"
+            aria-controls="content_finder" data-op="progress">
+            <i class="bi bi-search"></i><span>หาบทเรียน</span>
+          </a>
+        </div>
         <div class="nav-group" id="navGroupProfile" style="display: none;">
           <a class="nav-menu-item" id="menu_progress" data-bs-toggle="list" href="#content_progress" role="tab"
             aria-controls="content_progress" data-op="progress">
@@ -407,7 +413,7 @@
         </div>
 
       </div>
-      <div class="app-sidebar-footer">v4.36.1</div>
+      <div class="app-sidebar-footer">v4.37.0</div>
     </aside>
 
     <main class="app-main" id="appMain">
@@ -429,6 +435,37 @@
         </div>
       </div>
       <div class="tab-content">
+
+        <div class="tab-pane fade" id="content_finder" role="tabpanel" aria-labelledby="menu_finder">
+          <div class="operation-panel" data-op="progress">
+            <div class="panel-header">
+              <h2><i class="bi bi-search"></i> หาบทเรียน</h2>
+              <p>พิมพ์เรื่องที่อยากฝึก หรือแตะการ์ดด้านล่าง</p>
+            </div>
+            <div class="panel-body">
+              <div class="finder-search">
+                <i class="bi bi-search"></i>
+                <input type="search" id="finderSearch" placeholder="เช่น นาฬิกา สูตรคูณ เศษส่วน" aria-label="ค้นหาบทเรียน"
+                  autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+                <button type="button" id="finderClearBtn" aria-label="ล้างคำค้น" style="display: none;"><i class="bi bi-x-circle-fill"></i></button>
+              </div>
+              <p class="finder-status" id="finderStatus" role="status"></p>
+              <div class="finder-grade-row" id="finderGradeRow">
+                <div id="finderRecent"></div>
+                <strong class="finder-ask">เรียนอยู่ชั้นไหน</strong>
+                <div class="mode-picker" id="finderGradePicker" role="group" aria-label="ชั้น">
+                  <button type="button" class="mode-btn" data-grade="p1" aria-pressed="false">ป.1</button>
+                  <button type="button" class="mode-btn" data-grade="p2" aria-pressed="false">ป.2</button>
+                  <button type="button" class="mode-btn" data-grade="p3" aria-pressed="false">ป.3</button>
+                  <button type="button" class="mode-btn" data-grade="p4" aria-pressed="false">ป.4</button>
+                  <button type="button" class="mode-btn" data-grade="p5" aria-pressed="false">ป.5</button>
+                  <button type="button" class="mode-btn" data-grade="p6" aria-pressed="false">ป.6</button>
+                </div>
+              </div>
+              <div class="finder-results" id="finderResults"></div>
+            </div>
+          </div>
+        </div>
 
         <div class="tab-pane fade" id="content_finalquiz" role="tabpanel" aria-labelledby="menu_finalquiz">
           <div class="operation-panel" data-op="progress">
@@ -2546,16 +2583,9 @@
         <div class="tab-pane fade show active" id="content_speedquiz" role="tabpanel" aria-labelledby="menu_speedquiz">
           <div class="operation-panel" data-op="speedquiz">
             <div class="home-shortcuts" id="homeShortcuts">
-              <span class="home-shortcuts-label">เลือกบทเรียน</span>
-              <div class="home-shortcut-list">
-                <button type="button" class="home-shortcut" data-group="p1">ป.1</button>
-                <button type="button" class="home-shortcut" data-group="p2">ป.2</button>
-                <button type="button" class="home-shortcut" data-group="p3">ป.3</button>
-                <button type="button" class="home-shortcut" data-group="p4">ป.4</button>
-                <button type="button" class="home-shortcut" data-group="p5">ป.5</button>
-                <button type="button" class="home-shortcut" data-group="p6">ป.6</button>
-                <button type="button" class="home-shortcut" data-group="extra">เสริม</button>
-              </div>
+              <button type="button" class="home-finder" id="homeFinderBtn">
+                <i class="bi bi-search"></i><span>หาบทเรียน</span><i class="bi bi-chevron-right"></i>
+              </button>
               <button type="button" class="home-signin" id="homeSigninBtn" style="display: none;">
                 <i class="bi bi-person-circle"></i> เข้าสู่ระบบเพื่อเก็บความก้าวหน้า
               </button>
@@ -3122,8 +3152,8 @@
   <script type="text/javascript" src="jquery-3.7.1.min.js" onerror="assetFailed()"></script>
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" onerror="assetFailed()"></script>
   <!-- ?v= is the app version, so a release never runs a new page against scripts the browser still has cached -->
-  <script type="text/javascript" src="scrips/auth/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/data/index.js?v=4.36.1" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/auth/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/data/index.js?v=4.37.0" onerror="assetFailed()"></script>
   <script>
     function validateResult(firstNumber, secondNumber, resultNumber, symbol) {
       let isCorrect;
@@ -3319,77 +3349,78 @@
       }
     });
   </script>
-  <script type="text/javascript" src="scrips/common/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1plus/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1minus/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1compare/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1numberbond/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1pattern/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1placevalue/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1shape/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1length/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1weight/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1capacity/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1time/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1money/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1wordproblem/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2plus/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2minus/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2multiply/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2divide/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2mixed/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2missing/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2placevalue/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2compare/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2length/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2weight/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2capacity/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2time/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2shape/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2pictograph/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2wordproblem/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5decimal/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5percentage/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5fraction/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5gcflcm/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5mixednumber/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5geometry/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5volume/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5angle/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5average/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5barchart/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5wordproblem/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1missing/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1number/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1pictograph/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5fractiondecimal/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5proportion/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5measure/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5quadrilateral/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5quadarea/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5prism/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5linegraph/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5barwrite/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/finalquiz/indicators.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/speedquiz/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/profile/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/streak/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/daily/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/recovery/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/nav/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/progress/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/learn/lessons.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/lessons/engine.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/lessons/p3.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/lessons/p4.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/lessons/p6.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/finalquiz/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/mockexam/rt.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/mockexam/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/city/parts.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/city/landmarks.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/city/index.js?v=4.36.1" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/learn/index.js?v=4.36.1" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/common/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1plus/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1minus/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1compare/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1numberbond/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1pattern/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1placevalue/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1shape/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1length/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1weight/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1capacity/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1time/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1money/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1wordproblem/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2plus/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2minus/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2multiply/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2divide/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2mixed/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2missing/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2placevalue/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2compare/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2length/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2weight/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2capacity/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2time/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2shape/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2pictograph/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2wordproblem/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5decimal/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5percentage/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5fraction/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5gcflcm/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5mixednumber/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5geometry/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5volume/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5angle/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5average/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5barchart/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5wordproblem/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1missing/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1number/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1pictograph/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5fractiondecimal/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5proportion/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5measure/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5quadrilateral/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5quadarea/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5prism/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5linegraph/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5barwrite/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/finalquiz/indicators.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/speedquiz/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/profile/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/streak/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/daily/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/recovery/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/nav/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/progress/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/learn/lessons.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/lessons/engine.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/lessons/p3.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/lessons/p4.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/lessons/p6.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/finalquiz/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/mockexam/rt.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/mockexam/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/city/parts.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/city/landmarks.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/city/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/finder/index.js?v=4.37.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/learn/index.js?v=4.37.0" onerror="assetFailed()"></script>
 </body>
 
 </html>

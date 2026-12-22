@@ -3441,44 +3441,37 @@ input[type=number] {
 /* ---------- way into the lessons from the first page ---------- */
 
 .home-shortcuts {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  .home-shortcuts {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 20px;
-  }
-}
-
-.home-shortcuts-label {
-  font-weight: 600;
-  color: var(--text);
-}
-
-.home-shortcut-list {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  margin-bottom: 20px;
 }
 
-.home-shortcut {
-  min-height: 52px;
-  padding: 6px;
+.home-finder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 20px;
   border: none;
-  border-radius: var(--radius-md);
-  background: var(--card-bg);
-  color: var(--text);
-  font-size: 1.1rem;
+  border-radius: var(--radius-lg);
+  background: var(--tint);
+  color: var(--on-accent);
+  font-size: 1.2rem;
   font-weight: 700;
+  text-align: left;
   cursor: pointer;
 }
 
-.home-shortcut.is-mine {
-  background: var(--accent);
-  color: var(--on-accent);
+.home-finder span {
+  flex: 1;
+}
+
+/* the sidebar has its own sign-in button, and is always there on a wide screen */
+@media (min-width: 901px) {
+  .home-shortcuts .home-signin {
+    display: none !important;
+  }
 }
 
 .home-signin {
@@ -4592,4 +4585,188 @@ input[type=number] {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* ---------- finding a lesson ---------- */
+
+.finder-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 6px 0 18px;
+  border: 2px solid transparent;
+  border-radius: 28px;
+  background: var(--card-bg);
+  color: var(--muted);
+}
+
+.finder-search:focus-within {
+  border-color: var(--tint);
+}
+
+.finder-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.15rem;
+}
+
+.finder-search input::placeholder {
+  color: var(--placeholder);
+}
+
+.finder-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.finder-search button {
+  flex: 0 0 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.finder-status {
+  margin: 0;
+  color: var(--muted);
+}
+
+.finder-status:empty,
+.finder-ask {
+  display: none;
+}
+
+.finder-grade-row {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.finder-grade-row > div:empty {
+  display: none;
+}
+
+.finder-grade-row.is-asking .finder-ask {
+  display: block;
+  font-size: 1.2rem;
+}
+
+.finder-results {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.finder-section h3 {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.finder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.finder-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 80px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.finder-card:active {
+  background: var(--accent-bg);
+}
+
+.finder-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.6rem;
+}
+
+.finder-icon i {
+  display: flex;
+}
+
+.finder-icon i::before {
+  line-height: 1;
+  vertical-align: 0;
+}
+
+.finder-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.finder-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.finder-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: .85rem;
+  color: var(--muted);
+}
+
+.finder-tag {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.finder-stage.is-strong {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.finder-stage.is-practising,
+.finder-stage.is-started {
+  color: var(--blue);
+}
+
+.finder-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 6px 16px;
+  border: none;
+  border-radius: 22px;
+  background: var(--tint-bg);
+  color: var(--tint);
+  font-weight: 600;
+  cursor: pointer;
 }
