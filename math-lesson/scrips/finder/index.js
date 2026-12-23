@@ -341,4 +341,7 @@ $('#list-tab .nav-group-items .nav-menu-item').each(function () {
 
 // It is the page the app opens on. Waiting for the session keeps a child who is
 // signed in from being asked for a grade the profile already has.
-supabaseClient.auth.getSession().then(openFinder);
+supabaseClient.auth.getSession().then(openFinder).finally(function () {
+    // after the scripts still to come, so nothing is tapped before it works
+    $(function () { splash.leave(); });
+});
