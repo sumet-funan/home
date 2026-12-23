@@ -11,13 +11,17 @@ Pages from `main`. Talk to the user in Thai.
 
 ## 1. Branch
 
-Work on `develop`. Other apps in the repo (greenhouse, image-color-diff,
-bird-scarer-web, the root `index.html`) get commits on `main` from elsewhere, so
-start by bringing `main` in:
+Work on `develop`. Other sessions and machines push to this repo too: other
+apps (greenhouse, image-color-diff, bird-scarer-web, the root `index.html`) land
+on `main`, and other math-lesson work lands on `develop`. So fetch and bring
+both in before you start, and again right before you push:
 
 ```bash
-cd /c/Claude/home && git checkout develop && git fetch origin && git merge --ff-only origin/main || git merge --no-edit origin/main
+cd /c/Claude/home && git checkout develop && git fetch origin && git merge --no-edit origin/develop && git merge --no-edit origin/main
 ```
+
+Look at what came in (`git log --oneline HEAD@{1}..HEAD`): another session may
+have bumped the version past the one you planned, or changed the same files.
 
 ## 2. Editing
 
@@ -72,8 +76,11 @@ for i in $(seq 1 30); do git push -q origin develop 2>/dev/null && echo "develop
 for i in $(seq 1 30); do git push -q origin develop:main 2>/dev/null && echo "main on $i" && break; sleep 10; done
 ```
 
-If `develop:main` is rejected as non-fast-forward, step 1 was skipped: merge
-`origin/main`, never force-push. Confirm with `git ls-remote origin -h refs/heads/main`.
+A push that keeps failing is not always the network: read git's message
+(drop `-q` once). "rejected (fetch first)" or "non-fast-forward" means someone
+else pushed: `git fetch`, merge `origin/develop` and `origin/main`, test again if
+math-lesson changed, then push. Never force-push. Confirm with
+`git ls-remote origin -h refs/heads/develop refs/heads/main`.
 
 ## 7. Live check
 
