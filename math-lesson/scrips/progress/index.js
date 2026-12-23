@@ -238,7 +238,7 @@ function renderProgressQuiz(results) {
 
     results.forEach(function (row) {
         let timed = row.kind === 'timed';
-        let key = (timed ? 'timed_' : 'count_') + row.mode + '_' + row.size;
+        let key = (timed ? 'timed_' : 'count_') + row.mode + '_' + row.size + '_' + row.answer_by;
 
         if (timed) {
             if (!bests[key] || row.correct_count > bests[key].correct_count) {
@@ -268,7 +268,8 @@ function renderProgressQuiz(results) {
         let timed = row.kind === 'timed';
         return '<div class="progress-row progress-row-compact">' +
             '<span class="progress-row-name">' + symbols[row.mode] + ' &nbsp;' +
-                (timed ? '1 นาที' : row.size + ' ข้อ') + '</span>' +
+                (timed ? '1 นาที' : row.size + ' ข้อ') +
+                (row.answer_by === 'choice' ? ' · 3 ตัวเลือก' : '') + '</span>' +
             '<span class="progress-row-score">' +
                 (timed ? row.correct_count + ' ข้อ' : formatProgressDuration(row.duration_ms)) +
             '</span>' +

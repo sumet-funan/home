@@ -39,6 +39,7 @@
           + '<button type="button" style="min-height:44px;padding:0 16px;border:none;border-radius:999px;background:#0a84ff;color:#fff;font:inherit;font-weight:600">โหลดใหม่</button>';
         notice.querySelector('button').onclick = function () { location.reload(); };
         document.body.appendChild(notice);
+        splash.leave();
       }
 
       window.assetFailed = function () {
@@ -50,6 +51,7 @@
         var tries = readTries();
         if (tries < MAX_RETRIES) {
           sessionStorage.setItem(KEY, tries + 1);
+          splash.hold();
           setTimeout(function () { location.reload(); }, RETRY_DELAY_MS * (tries + 1));
           return;
         }
@@ -86,12 +88,182 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="bootstrap-5.3.3-dist/css/bootstrap.min.css" onerror="assetFailed()">
-  <link rel="stylesheet" href="bootstrap-icons-1.11.3/font/bootstrap-icons.min.css" onerror="assetFailed()">
-  <link rel="stylesheet" href="style.css?v=4.36.0" onerror="assetFailed()">
+  <style>
+    /* The opening screen. It is here rather than in style.css so that it shows
+       before any other file has arrived. */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #4f46e5;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Leelawadee UI', Roboto, 'Noto Sans Thai', Tahoma, sans-serif;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    #splash svg {
+      width: min(58vmin, 340px);
+      height: auto;
+      overflow: visible;
+      /* still moving when the network is slow and the line is not */
+      animation: splashFloat 1.6s 1s ease-in-out infinite alternate;
+    }
+
+    #splash circle, #splash .splash-thought {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    /* the thought grows: small, middle, then the whole bubble */
+    #splash .splash-pop {
+      animation: splashPop .5s cubic-bezier(.34, 1.45, .64, 1) both;
+    }
+
+    #splash .splash-pop:nth-of-type(2) { animation-delay: .1s; }
+    #splash .splash-thought { animation-delay: .2s; }
+
+    /* how much of the app has arrived */
+    #splashLine {
+      stroke-dasharray: 1 2;
+      stroke-dashoffset: .85;
+      transition: stroke-dashoffset .4s ease-out;
+      animation: splashStart .6s .45s ease-out backwards;
+    }
+
+    #splash strong {
+      margin-top: 20px;
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -.01em;
+    }
+
+    #splash span {
+      font-size: 1.05rem;
+    }
+
+    #splash .splash-slow {
+      margin-top: 20px;
+      opacity: 0;
+      animation: splashShow .4s 8s forwards;
+    }
+
+    @keyframes splashPop { from { transform: scale(0); } }
+    @keyframes splashFloat { to { transform: translateY(-10px); } }
+    @keyframes splashStart { from { stroke-dashoffset: 1; } }
+    @keyframes splashShow { to { opacity: 1; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      #splash svg, #splash .splash-pop, #splashLine { animation: none; }
+      #splashLine { transition: none; }
+    }
+  </style>
+  <script>
+    // The opening screen: the line in the bubble is drawn as the files arrive, and
+    // the bubble then opens out onto the app.
+    var splash = (function () {
+      var FILES = 80;         // stylesheets and scripts; only paces the line, so near enough will do
+      var INTRO_MS = 750;     // the bubble is never cut off halfway through growing
+      var OPEN_MS = 550;
+      var arrived = 0;
+      var startedAt = Date.now();
+      var held = false;
+      var left = false;
+
+      function draw(part) {
+        var line = document.getElementById('splashLine');
+        if (line) {
+          line.style.strokeDashoffset = 1 - part;
+        }
+      }
+
+      function open() {
+        var screen = document.getElementById('splash');
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          screen.remove();
+          return;
+        }
+
+        var bubble = document.getElementById('splashBubble').getBoundingClientRect();
+        var x = bubble.left + bubble.width / 2;
+        var y = bubble.top + bubble.height / 2;
+        var full = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        var from = null;
+
+        screen.style.pointerEvents = 'none';
+        requestAnimationFrame(function step(now) {
+          from = from === null ? now : from;
+          var t = Math.min(1, (now - from) / OPEN_MS);
+          if (t === 1) {
+            screen.remove();
+            return;
+          }
+          var r = full * t * t * (3 - 2 * t);
+          var hole = 'radial-gradient(circle at ' + x + 'px ' + y + 'px, transparent ' + r + 'px, #000 ' + (r + 1) + 'px)';
+          screen.style.webkitMaskImage = hole;
+          screen.style.maskImage = hole;
+          requestAnimationFrame(step);
+        });
+      }
+
+      function leave() {
+        if (left || held) {
+          return;
+        }
+        left = true;
+        draw(1);
+        setTimeout(open, Math.max(350, INTRO_MS - (Date.now() - startedAt)));
+      }
+
+      // load does not bubble, but it can be caught on the way down
+      document.addEventListener('load', function (e) {
+        if (/^(SCRIPT|LINK)$/.test(e.target.nodeName) && !left) {
+          arrived++;
+          draw(Math.min(.95, .15 + .8 * arrived / FILES));
+        }
+      }, true);
+
+      // whatever else happens, nobody is kept behind the opening screen
+      window.addEventListener('load', function () {
+        setTimeout(leave, 3000);
+      });
+
+      return {
+        leave: leave,
+        // the page is about to load again, so what is behind is not worth showing
+        hold: function () { held = true; }
+      };
+    })();
+  </script>
 </head>
 
 <body>
+  <div id="splash" role="status" aria-label="กำลังเปิด ThinkGrow">
+    <svg viewBox="8 14 160 156" aria-hidden="true">
+      <circle class="splash-pop" cx="23" cy="157" r="7" fill="#fff"/>
+      <circle class="splash-pop" cx="41" cy="134" r="12.5" fill="#fff"/>
+      <g class="splash-pop splash-thought">
+        <circle id="splashBubble" cx="98" cy="79" r="59" fill="#fff"/>
+        <g transform="translate(98 79) scale(.38) translate(-264 -242)">
+          <circle cx="262" cy="250" r="36" fill="#4f46e5"/>
+          <path id="splashLine" pathLength="1" d="M286 214C326 214 340 274 300 304C258 334 196 306 194 250C192 198 240 160 300 170" fill="none" stroke="#4f46e5" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      </g>
+    </svg>
+    <strong>ThinkGrow</strong>
+    <span>คิดเยอะ ฝึกทุกวัน เก่งขึ้นทุกวัน</span>
+    <span class="splash-slow">เน็ตช้านิดหน่อย รออีกแป๊บนะ</span>
+  </div>
+
+  <!-- below the opening screen, which would otherwise wait for them -->
+  <link rel="stylesheet" href="bootstrap-5.3.3-dist/css/bootstrap.min.css" onerror="assetFailed()">
+  <link rel="stylesheet" href="bootstrap-icons-1.11.3/font/bootstrap-icons.min.css" onerror="assetFailed()">
+  <link rel="stylesheet" href="style.css?v=4.39.0" onerror="assetFailed()">
+
   <div class="app-shell">
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
@@ -110,6 +282,12 @@
         </button>
       </div>
       <div class="nav-menu" id="list-tab" role="tablist">
+        <div class="nav-group">
+          <a class="nav-menu-item active" id="menu_finder" data-bs-toggle="list" href="#content_finder" role="tab"
+            aria-controls="content_finder" data-op="progress">
+            <i class="bi bi-search"></i><span>หาบทเรียน</span>
+          </a>
+        </div>
         <div class="nav-group" id="navGroupProfile" style="display: none;">
           <a class="nav-menu-item" id="menu_progress" data-bs-toggle="list" href="#content_progress" role="tab"
             aria-controls="content_progress" data-op="progress">
@@ -125,7 +303,7 @@
           </a>
         </div>
         <div class="nav-group">
-          <a class="nav-menu-item active" id="menu_speedquiz" data-bs-toggle="list" href="#content_speedquiz" role="tab"
+          <a class="nav-menu-item" id="menu_speedquiz" data-bs-toggle="list" href="#content_speedquiz" role="tab"
             aria-controls="content_speedquiz" data-op="speedquiz">
             <i class="bi bi-stopwatch-fill"></i><span>ฝึกคำนวณเร็ว</span>
           </a>
@@ -407,7 +585,7 @@
         </div>
 
       </div>
-      <div class="app-sidebar-footer">v4.36.0</div>
+      <div class="app-sidebar-footer">v4.39.0</div>
     </aside>
 
     <main class="app-main" id="appMain">
@@ -416,7 +594,7 @@
           aria-expanded="false" aria-controls="appSidebar">
           <i class="bi bi-layout-sidebar toggle-sidebar"></i>
           <i class="bi bi-chevron-left toggle-back"></i>
-          <span class="toggle-label">บทเรียน</span>
+          <span class="toggle-label">เมนู</span>
         </button>
         <span class="app-navbar-title" id="appNavbarTitle" aria-hidden="true"></span>
       </header>
@@ -429,6 +607,43 @@
         </div>
       </div>
       <div class="tab-content">
+
+        <div class="tab-pane fade show active" id="content_finder" role="tabpanel" aria-labelledby="menu_finder">
+          <div class="operation-panel" data-op="progress">
+            <div class="panel-header">
+              <h2><i class="bi bi-search"></i> วันนี้อยากฝึกเรื่องอะไร</h2>
+              <p>พิมพ์เรื่องที่อยากฝึก หรือแตะการ์ดด้านล่าง</p>
+            </div>
+            <div class="panel-body">
+              <div class="finder-search">
+                <i class="bi bi-search"></i>
+                <input type="search" id="finderSearch" placeholder="เช่น นาฬิกา สูตรคูณ เศษส่วน" aria-label="ค้นหาบทเรียน"
+                  autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+                <button type="button" id="finderClearBtn" aria-label="ล้างคำค้น" style="display: none;"><i class="bi bi-x-circle-fill"></i></button>
+              </div>
+              <p class="finder-status" id="finderStatus" role="status"></p>
+              <button type="button" class="home-quiz" id="homeQuizBtn">
+                <i class="bi bi-stopwatch-fill"></i><span>ฝึกคำนวณเร็ว</span><i class="bi bi-chevron-right"></i>
+              </button>
+              <div class="finder-grade-row" id="finderGradeRow">
+                <div id="finderRecent"></div>
+                <strong class="finder-ask">เรียนอยู่ชั้นไหน</strong>
+                <div class="mode-picker" id="finderGradePicker" role="group" aria-label="ชั้น">
+                  <button type="button" class="mode-btn" data-grade="p1" aria-pressed="false">ป.1</button>
+                  <button type="button" class="mode-btn" data-grade="p2" aria-pressed="false">ป.2</button>
+                  <button type="button" class="mode-btn" data-grade="p3" aria-pressed="false">ป.3</button>
+                  <button type="button" class="mode-btn" data-grade="p4" aria-pressed="false">ป.4</button>
+                  <button type="button" class="mode-btn" data-grade="p5" aria-pressed="false">ป.5</button>
+                  <button type="button" class="mode-btn" data-grade="p6" aria-pressed="false">ป.6</button>
+                </div>
+              </div>
+              <div class="finder-results" id="finderResults"></div>
+              <button type="button" class="home-signin" id="homeSigninBtn" style="display: none;">
+                <i class="bi bi-person-circle"></i> เข้าสู่ระบบเพื่อเก็บความก้าวหน้า
+              </button>
+            </div>
+          </div>
+        </div>
 
         <div class="tab-pane fade" id="content_finalquiz" role="tabpanel" aria-labelledby="menu_finalquiz">
           <div class="operation-panel" data-op="progress">
@@ -2543,23 +2758,9 @@
           </div>
         </div>
 
-        <div class="tab-pane fade show active" id="content_speedquiz" role="tabpanel" aria-labelledby="menu_speedquiz">
-          <div class="operation-panel" data-op="speedquiz">
-            <div class="home-shortcuts" id="homeShortcuts">
-              <span class="home-shortcuts-label">เลือกบทเรียน</span>
-              <div class="home-shortcut-list">
-                <button type="button" class="home-shortcut" data-group="p1">ป.1</button>
-                <button type="button" class="home-shortcut" data-group="p2">ป.2</button>
-                <button type="button" class="home-shortcut" data-group="p3">ป.3</button>
-                <button type="button" class="home-shortcut" data-group="p4">ป.4</button>
-                <button type="button" class="home-shortcut" data-group="p5">ป.5</button>
-                <button type="button" class="home-shortcut" data-group="p6">ป.6</button>
-                <button type="button" class="home-shortcut" data-group="extra">เสริม</button>
-              </div>
-              <button type="button" class="home-signin" id="homeSigninBtn" style="display: none;">
-                <i class="bi bi-person-circle"></i> เข้าสู่ระบบเพื่อเก็บความก้าวหน้า
-              </button>
-            </div>
+        <div class="tab-pane fade" id="content_speedquiz" role="tabpanel" aria-labelledby="menu_speedquiz">
+          <div class="operation-panel" data-op="speedquiz" data-stage="setup" id="speedQuizPanel">
+            <button type="button" class="finder-back"><i class="bi bi-search"></i> หาบทเรียน</button>
             <div class="panel-header">
               <h2><i class="bi bi-stopwatch-fill"></i> แบบฝึกคำนวณเร็ว</h2>
               <p>เลือกแบบฝึกที่ต้องการ แล้วกดเริ่ม<br>
@@ -2593,6 +2794,14 @@
                 </div>
 
                 <div class="sq-option">
+                  <span class="sq-option-label">วิธีตอบ</span>
+                  <div class="mode-picker" id="speedQuizAnswerPicker">
+                    <button type="button" class="mode-btn active" data-answer="typed">พิมพ์คำตอบ</button>
+                    <button type="button" class="mode-btn" data-answer="choice">3 ตัวเลือก</button>
+                  </div>
+                </div>
+
+                <div class="sq-option" id="speedQuizLayoutOption">
                   <span class="sq-option-label">รูปแบบ</span>
                   <div class="mode-picker" id="speedQuizLayoutPicker">
                     <button type="button" class="mode-btn active" data-layout="sheet">เรียงข้อ</button>
@@ -2601,34 +2810,62 @@
                 </div>
               </div>
 
-              <div class="speed-quiz-card">
-                <div class="speed-quiz-stats">
-                  <div class="speed-stat">
-                    <span class="speed-stat-label" id="speedQuizTimerLabel">เวลา</span>
-                    <span class="speed-stat-value" id="speedQuizTimer">00:00</span>
-                  </div>
-                  <div class="speed-stat">
-                    <span class="speed-stat-label" id="speedQuizBestLabel">สถิติที่ดีที่สุด</span>
-                    <span class="speed-stat-value" id="speedQuizBestTime">--:--</span>
-                  </div>
+              <div class="speed-quiz-card sq-setup">
+                <div class="speed-stat">
+                  <span class="speed-stat-label sq-best-label">สถิติที่ดีที่สุด</span>
+                  <span class="speed-stat-value sq-best">--:--</span>
                 </div>
-
-                <button type="button" class="calc-submit" id="speedQuizStartBtn" onclick="startSpeedQuiz()">
+                <button type="button" class="calc-submit" id="speedQuizStartBtn">
                   เริ่มทำโจทย์ <i class="bi bi-play-fill"></i>
                 </button>
+              </div>
 
-                <div class="calc-feedback" id="feedbackSpeedQuiz"></div>
+              <div class="sq-bar" id="speedQuizBar">
+                <span class="sq-bar-operator" id="speedQuizOperator"></span>
+                <span class="sq-bar-time"><span id="speedQuizTimerLabel">เวลา</span> <strong id="speedQuizTimer">00:00</strong></span>
+                <button type="button" class="sq-stop" id="speedQuizStopBtn"><i class="bi bi-stop-fill"></i> หยุด</button>
+              </div>
 
-                <div class="sq-operator-hint" id="speedQuizOperatorHint" style="display: none;"></div>
+              <div class="speed-quiz-card sq-choice">
+                <span class="sq-choice-count" id="speedQuizChoiceCount"></span>
+                <strong class="sq-choice-question" id="speedQuizChoiceQuestion"></strong>
+                <div class="sq-choice-options" id="speedQuizChoices">
+                  <button type="button" class="sq-choice-btn"></button>
+                  <button type="button" class="sq-choice-btn"></button>
+                  <button type="button" class="sq-choice-btn"></button>
+                </div>
+              </div>
 
+              <div class="speed-quiz-card sq-result" role="status">
+                <span class="sq-result-title" id="speedQuizResultTitle"></span>
+                <strong class="sq-result-score" id="speedQuizResultScore"></strong>
+                <span class="sq-record" id="speedQuizRecord"><i class="bi bi-trophy-fill"></i> สถิติใหม่!</span>
+                <div class="speed-quiz-stats">
+                  <div class="speed-stat">
+                    <span class="speed-stat-label" id="speedQuizResultLabel"></span>
+                    <span class="speed-stat-value" id="speedQuizResultValue"></span>
+                  </div>
+                  <div class="speed-stat">
+                    <span class="speed-stat-label sq-best-label">สถิติที่ดีที่สุด</span>
+                    <span class="speed-stat-value sq-best">--:--</span>
+                  </div>
+                </div>
+                <button type="button" class="calc-submit" id="speedQuizAgainBtn">
+                  เล่นอีกครั้ง <i class="bi bi-arrow-clockwise"></i>
+                </button>
+                <button type="button" class="sq-change" id="speedQuizChangeBtn">เปลี่ยนแบบฝึก</button>
+              </div>
+
+              <div class="speed-quiz-card sq-questions">
+                <p class="sq-review-note" id="speedQuizReviewNote"></p>
                 <div class="speed-quiz-grid-wrap">
                   <div class="speed-quiz-grid" id="speedQuizGrid"></div>
                 </div>
-
-                <button type="button" class="calc-submit speed-quiz-submit-btn" id="speedQuizSubmitBtn" style="display: none;">
-                  ส่งคำตอบ <i class="bi bi-check2-circle"></i>
-                </button>
               </div>
+
+              <button type="button" class="calc-submit speed-quiz-submit-btn" id="speedQuizSubmitBtn">
+                ส่งคำตอบ <i class="bi bi-check2-circle"></i>
+              </button>
             </div>
           </div>
         </div>
@@ -3122,8 +3359,8 @@
   <script type="text/javascript" src="jquery-3.7.1.min.js" onerror="assetFailed()"></script>
   <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" onerror="assetFailed()"></script>
   <!-- ?v= is the app version, so a release never runs a new page against scripts the browser still has cached -->
-  <script type="text/javascript" src="scrips/auth/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/data/index.js?v=4.36.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/auth/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/data/index.js?v=4.39.0" onerror="assetFailed()"></script>
   <script>
     function validateResult(firstNumber, secondNumber, resultNumber, symbol) {
       let isCorrect;
@@ -3319,77 +3556,78 @@
       }
     });
   </script>
-  <script type="text/javascript" src="scrips/common/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1plus/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1minus/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1compare/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1numberbond/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1pattern/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1placevalue/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1shape/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1length/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1weight/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1capacity/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1time/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1money/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1wordproblem/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2plus/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2minus/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2multiply/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2divide/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2mixed/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2missing/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2placevalue/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2compare/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2length/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2weight/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2capacity/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2time/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2shape/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2pictograph/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p2wordproblem/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5decimal/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5percentage/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5fraction/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5gcflcm/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5mixednumber/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5geometry/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5volume/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5angle/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5average/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5barchart/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5wordproblem/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1missing/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1number/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p1pictograph/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5fractiondecimal/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5proportion/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5measure/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5quadrilateral/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5quadarea/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5prism/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5linegraph/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/p5barwrite/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/finalquiz/indicators.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/speedquiz/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/profile/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/streak/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/daily/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/recovery/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/nav/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/progress/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/learn/lessons.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/lessons/engine.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/lessons/p3.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/lessons/p4.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/lessons/p6.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/finalquiz/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/mockexam/rt.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/mockexam/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/city/parts.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/city/landmarks.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/city/index.js?v=4.36.0" onerror="assetFailed()"></script>
-  <script type="text/javascript" src="scrips/learn/index.js?v=4.36.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/common/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1plus/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1minus/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1compare/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1numberbond/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1pattern/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1placevalue/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1shape/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1length/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1weight/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1capacity/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1time/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1money/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1wordproblem/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2plus/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2minus/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2multiply/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2divide/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2mixed/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2missing/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2placevalue/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2compare/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2length/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2weight/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2capacity/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2time/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2shape/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2pictograph/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p2wordproblem/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5decimal/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5percentage/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5fraction/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5gcflcm/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5mixednumber/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5geometry/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5volume/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5angle/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5average/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5barchart/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5wordproblem/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1missing/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1number/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p1pictograph/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5fractiondecimal/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5proportion/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5measure/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5quadrilateral/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5quadarea/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5prism/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5linegraph/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/p5barwrite/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/finalquiz/indicators.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/speedquiz/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/profile/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/streak/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/daily/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/recovery/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/nav/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/progress/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/learn/lessons.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/lessons/engine.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/lessons/p3.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/lessons/p4.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/lessons/p6.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/finalquiz/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/mockexam/rt.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/mockexam/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/city/parts.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/city/landmarks.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/city/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/finder/index.js?v=4.39.0" onerror="assetFailed()"></script>
+  <script type="text/javascript" src="scrips/learn/index.js?v=4.39.0" onerror="assetFailed()"></script>
 </body>
 
 </html>

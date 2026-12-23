@@ -585,7 +585,7 @@ input {
 }
 
 body.sq-running .learn-card,
-body.sq-running .home-shortcuts,
+body.sq-running .finder-back,
 body.sq-running .recovery-nudge,
 body.fq-running .recovery-nudge,
 body.fq-running .learn-card {
@@ -1162,11 +1162,11 @@ body.fq-running .learn-card {
   gap: 14px;
   min-height: 58px;
   padding: 8px 0;
-  border-bottom: .5px solid var(--border);
 }
 
-.sq-option:last-child {
-  border-bottom: none;
+/* above each row but the first, so hiding the last one leaves no loose line */
+.sq-option + .sq-option {
+  border-top: .5px solid var(--border);
 }
 
 .sq-option-label {
@@ -1229,11 +1229,6 @@ body.fq-running .learn-card {
   color: var(--muted);
 }
 
-/* last ten seconds of a timed round */
-.speed-stat-value.is-running-out {
-  color: var(--red);
-}
-
 .speed-stat-value {
   font-size: 1.75rem;
   font-weight: 700;
@@ -1242,7 +1237,6 @@ body.fq-running .learn-card {
 }
 
 .speed-quiz-grid-wrap {
-  margin-top: 20px;
   overflow-x: auto;            /* only the table layout ever needs this */
   -webkit-overflow-scrolling: touch;
 }
@@ -1254,32 +1248,6 @@ body.fq-running .learn-card {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
   gap: 8px;
-}
-
-/* Stays in view while scrolling: the cards no longer carry the sign, so this is
-   the only way to check the operation partway down a long sheet. Sits below the
-   navigation bar, which is sticky in the same scroller. */
-.sq-operator-hint {
-  position: sticky;
-  top: calc(var(--navbar-h) + var(--safe-top) + 6px);
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: fit-content;
-  margin-bottom: 10px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-  font-size: .9rem;
-  box-shadow: var(--shadow-sm);
-}
-
-.sq-hint-symbol {
-  font-size: 1.15rem;
-  font-weight: 700;
 }
 
 /* Table layout: the original shared-headers grid. separate (not collapse)
@@ -1392,13 +1360,6 @@ body.fq-running .learn-card {
   background: var(--card-bg);
 }
 
-/* Same button, opposite meaning while a round is running, so it must not keep
-   looking like the accent-coloured "go" button. */
-#speedQuizStartBtn.is-stop {
-  background: var(--red-bg);
-  color: var(--red);
-}
-
 /* Pinned to the bottom of the screen so it is reachable from any row without
    scrolling to find it. Inset from the left by the sidebar so it spans the
    content area rather than sitting under the menu. */
@@ -1418,6 +1379,197 @@ body.fq-running .learn-card {
    questions would sit permanently underneath the button. */
 body.sq-running .operation-panel[data-op="speedquiz"] .panel-body {
   padding-bottom: 84px;
+  gap: 12px;
+}
+
+/* what each stage shows */
+#speedQuizPanel:not([data-stage="setup"]) :is(.sq-options, .sq-setup, .learn-card, .panel-header p),
+#speedQuizPanel:not([data-stage="running"]) :is(.sq-bar, .speed-quiz-submit-btn),
+#speedQuizPanel:not([data-stage="result"]) .sq-result,
+#speedQuizPanel[data-stage="setup"] .sq-questions,
+#speedQuizPanel:not([data-stage="running"][data-answer="choice"]) .sq-choice,
+#speedQuizPanel[data-stage="running"][data-answer="choice"] :is(.sq-questions, .speed-quiz-submit-btn),
+#speedQuizPanel[data-stage="running"] .panel-header,
+body.sq-running .app-navbar {
+  display: none;
+}
+
+/* In place of the navigation bar during a round: the time, the sign and the way
+   out stay in view however far down the questions go. */
+.sq-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: calc(60px + var(--safe-top));
+  padding: var(--safe-top) 0 0;
+  background: var(--bg);
+}
+
+.sq-bar-operator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 92px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.sq-bar-operator span {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.sq-bar-time {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.sq-bar-time strong {
+  font-size: 1.6rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* last ten seconds of a timed round */
+.sq-bar-time strong.is-running-out {
+  color: var(--red);
+}
+
+.sq-stop {
+  min-width: 92px;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: none;
+  border-radius: 22px;
+  background: var(--red-bg);
+  color: var(--red);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* moving on to a field never leaves it under the bar or the submit button */
+.speed-quiz-input {
+  scroll-margin: calc(120px + var(--safe-top)) 0 100px;
+}
+
+/* one question at a time, three answers to tap */
+.sq-choice {
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.sq-choice-count {
+  color: var(--muted);
+}
+
+.sq-choice-question {
+  margin: 12px 0 28px;
+  font-size: clamp(3.5rem, 12vw, 5.5rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sq-choice-options {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.sq-choice-btn {
+  min-height: 112px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 2.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.sq-choice-btn:active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.sq-setup {
+  gap: 16px;
+}
+
+.sq-result {
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.sq-result .calc-submit {
+  width: 100%;
+}
+
+.sq-result .speed-quiz-stats {
+  margin: 8px 0;
+}
+
+.sq-result-title {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.sq-result-score {
+  font-size: 3rem;
+  line-height: 1.1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.sq-record {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--yellow-bg);
+  color: var(--yellow);
+  font-weight: 700;
+}
+
+.sq-change {
+  min-height: 44px;
+  padding: 6px 20px;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sq-review-note {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+
+/* a timed sheet holds far more questions than anyone reaches */
+#speedQuizPanel[data-stage="result"] .speed-quiz-item.is-untouched {
+  display: none;
+}
+
+/* Wide enough to hold the whole table, so nothing scrolls sideways and its top
+   row can stay in view under the bar instead. */
+@media (min-width: 640px) {
+  .sq-questions .speed-quiz-grid-wrap {
+    overflow: visible;
+  }
+
+  #speedQuizPanel[data-stage="running"] .speed-quiz-table thead th {
+    top: calc(60px + var(--safe-top));
+  }
 }
 
 /* clear of the submit button above */
@@ -3438,47 +3590,33 @@ input[type=number] {
   user-select: none;
 }
 
-/* ---------- way into the lessons from the first page ---------- */
+/* ---------- first page ---------- */
 
-.home-shortcuts {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  .home-shortcuts {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 20px;
-  }
-}
-
-.home-shortcuts-label {
-  font-weight: 600;
-  color: var(--text);
-}
-
-.home-shortcut-list {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.home-shortcut {
-  min-height: 52px;
-  padding: 6px;
+.home-quiz {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 20px;
   border: none;
-  border-radius: var(--radius-md);
-  background: var(--card-bg);
-  color: var(--text);
-  font-size: 1.1rem;
+  border-radius: var(--radius-lg);
+  background: var(--speedquiz);
+  color: var(--on-accent);
+  font-size: 1.2rem;
   font-weight: 700;
+  text-align: left;
   cursor: pointer;
 }
 
-.home-shortcut.is-mine {
-  background: var(--accent);
-  color: var(--on-accent);
+.home-quiz span {
+  flex: 1;
+}
+
+/* the sidebar has its own sign-in button, and is always there on a wide screen */
+@media (min-width: 901px) {
+  .home-signin {
+    display: none !important;
+  }
 }
 
 .home-signin {
@@ -4592,4 +4730,188 @@ input[type=number] {
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* ---------- finding a lesson ---------- */
+
+.finder-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 0 10px 0 22px;
+  border: 2px solid var(--border);
+  border-radius: 32px;
+  background: var(--card-bg);
+  color: var(--muted);
+}
+
+.finder-search:focus-within {
+  border-color: var(--tint);
+}
+
+.finder-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.25rem;
+}
+
+.finder-search input::placeholder {
+  color: var(--placeholder);
+}
+
+.finder-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.finder-search button {
+  flex: 0 0 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.finder-status {
+  margin: 0;
+  color: var(--muted);
+}
+
+.finder-status:empty,
+.finder-ask {
+  display: none;
+}
+
+.finder-grade-row {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.finder-grade-row > div:empty {
+  display: none;
+}
+
+.finder-grade-row.is-asking .finder-ask {
+  display: block;
+  font-size: 1.2rem;
+}
+
+.finder-results {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.finder-section h3 {
+  margin: 0 0 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.finder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.finder-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 80px;
+  padding: 12px 14px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.finder-card:active {
+  background: var(--accent-bg);
+}
+
+.finder-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 52px;
+  height: 52px;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.6rem;
+}
+
+.finder-icon i {
+  display: flex;
+}
+
+.finder-icon i::before {
+  line-height: 1;
+  vertical-align: 0;
+}
+
+.finder-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.finder-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.finder-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: .85rem;
+  color: var(--muted);
+}
+
+.finder-tag {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.finder-stage.is-strong {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.finder-stage.is-practising,
+.finder-stage.is-started {
+  color: var(--blue);
+}
+
+.finder-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 6px 16px;
+  border: none;
+  border-radius: 22px;
+  background: var(--tint-bg);
+  color: var(--tint);
+  font-weight: 600;
+  cursor: pointer;
 }
