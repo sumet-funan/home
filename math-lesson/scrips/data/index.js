@@ -139,9 +139,10 @@ function recordAttempt(lessonId, isCorrect, expression, responseMs) {
     }
 }
 
+// Resolves once the round is saved, or queued to try again.
 function recordQuizResult(mode, size, correctCount, durationMs, kind, answerBy) {
     if (!currentUserId) {
-        return;
+        return Promise.resolve();
     }
 
     let row = {
@@ -154,7 +155,7 @@ function recordQuizResult(mode, size, correctCount, durationMs, kind, answerBy) 
         answer_by: answerBy || 'typed'
     };
 
-    supabaseClient.from('quiz_results').insert(row).then(function (result) {
+    return supabaseClient.from('quiz_results').insert(row).then(function (result) {
         if (result.error) {
             queueForRetry('quiz_results', row);
             return;
@@ -298,6 +299,16 @@ function fetchBestQuizResult(mode, size, kind, answerBy) {
                 return null;
             }
             return timed ? result.data[0].correct_count : result.data[0].duration_ms;
+        });
+}
+
+// Best round of everyone who has done this drill: the first five, plus the child
+// and whoever is just ahead. Null is a failed request.
+function fetchSpeedQuizRanking(mode, size, kind, answerBy) {
+    return supabaseClient
+        .rpc('speed_quiz_ranking', { p_mode: mode, p_kind: kind, p_size: size, p_answer_by: answerBy })
+        .then(function (result) {
+            return result.error ? null : result.data;
         });
 }
 

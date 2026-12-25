@@ -7,11 +7,12 @@
 // as the real thing does. Tests steer the data through window globals:
 //   __stats      rows for rpc/lesson_stats_since (lesson_id, total, correct, accuracy_pct, last_practiced_at, avg_response_ms)
 //   __days       rows for rpc/daily_activity, oldest first ({ day: 'YYYY-MM-DD', answers })
+//   __ranking    rows for rpc/speed_quiz_ranking, best first ({ place, username, value, is_me })
 //   __attempts   rows for GET attempts
 //   __quizRows   rows for GET quiz_results
 //   __fqRows     rows for GET final_quiz_results ({ grade, correct_count, total, created_at })
 //   __mockRows   rows for GET mock_exam_results ({ exam, score, created_at })
-//   __fail       { attempts, quiz, fq, mock, stats, days, profiles }: true makes that request fail
+//   __fail       { attempts, quiz, fq, mock, stats, days, ranking, profiles }: true makes that request fail
 // and read back what the page sent:
 //   __calls      every request: { method, path, body }
 //   __attemptPosts, __quizPosts, __fqPosts, __mockPosts   rows inserted
@@ -199,6 +200,8 @@
         return window.__fail.stats ? fail() : json(user ? (window.__stats || []) : []);
       case '/rest/v1/rpc/daily_activity':
         return window.__fail.days ? fail() : json(user ? (window.__days || []) : []);
+      case '/rest/v1/rpc/speed_quiz_ranking':
+        return window.__fail.ranking ? fail() : json(user ? (window.__ranking || []) : []);
       case '/rest/v1/profiles':
         if (window.__fail.profiles) {
           return fail();

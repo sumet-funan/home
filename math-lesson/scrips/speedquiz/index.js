@@ -281,11 +281,25 @@ function saveSpeedQuizBestTime(value) {
     let key = getSpeedQuizStorageKey();
     let stored = localStorage.getItem(key);
     let isNewRecord = isBetterSpeedQuizResult(value, stored === null ? null : +stored);
+    speedQuizObj.previousBest = stored === null ? null : +stored;
     if (isNewRecord) {
         localStorage.setItem(key, String(value));
         loadSpeedQuizBestTime();
     }
     return isNewRecord;
+}
+
+// how much better than the child's own last best
+function speedQuizGainText(value) {
+    let before = speedQuizObj.previousBest;
+    if (before === null) {
+        return '';
+    }
+    if (speedQuizObj.kind === 'timed') {
+        return ' มากขึ้น ' + (value - before) + ' ข้อ';
+    }
+    let seconds = Math.floor(before / 1000) - Math.floor(value / 1000);
+    return seconds > 0 ? ' เร็วขึ้น ' + seconds + ' วินาที' : '';
 }
 
 function showSpeedQuizResult(correctCount, elapsedMs, isNewRecord, answeredCount, endedByTimeout) {
@@ -298,6 +312,7 @@ function showSpeedQuizResult(correctCount, elapsedMs, isNewRecord, answeredCount
     $('#speedQuizResultTitle').text(title);
     $('#speedQuizResultScore').text(isTimed ? correctCount + ' ข้อ' : correctCount + ' / ' + speedQuizObj.size);
     $('#speedQuizRecord').toggle(isNewRecord);
+    $('#speedQuizRecordText').text('สถิติใหม่!' + (isNewRecord ? speedQuizGainText(isTimed ? correctCount : elapsedMs) : ''));
     $('#speedQuizResultLabel').text(isTimed ? 'ตอบไป' : 'เวลา');
     $('#speedQuizResultValue').text(isTimed ? answeredCount + ' ข้อ' : formatSpeedQuizTime(elapsedMs));
     $('#speedQuizReviewNote')
@@ -359,8 +374,9 @@ function finishSpeedQuiz(endedByTimeout) {
 
     // a round with nothing typed says nothing about the child, so it stays out
     // of their record
+    let saved = Promise.resolve();
     if (typedCount > 0 && typeof recordQuizResult === 'function') {
-        recordQuizResult(
+        saved = recordQuizResult(
             speedQuizObj.mode,
             isTimed ? SPEED_QUIZ_TIMED_SECONDS : speedQuizObj.size,
             correctCount,
@@ -383,6 +399,10 @@ function finishSpeedQuiz(endedByTimeout) {
         : (correctCount === speedQuizObj.size && saveSpeedQuizBestTime(elapsed));
 
     showSpeedQuizResult(correctCount, elapsed, isNewRecord, answeredCount, !!endedByTimeout);
+
+    // the round has to be in before the ranking can count it
+    $('#speedQuizRanking').hide();
+    saved.then(loadSpeedQuizRanking);
 }
 
 /* ---------- three choices ---------- */
@@ -498,6 +518,7 @@ function resetSpeedQuizForNewSelection() {
     $('#speedQuizGrid').empty();
     showSpeedQuizStage('setup');
     saveSpeedQuizChoices();
+    loadSpeedQuizRanking();
     loadSpeedQuizBestTime();
 }
 
@@ -657,7 +678,106 @@ window.addEventListener('beforeunload', function (e) {
 // signing in or out changes whose best time applies
 supabaseClient.auth.onAuthStateChange(function () {
     loadSpeedQuizBestTime();
+    loadSpeedQuizRanking();
 });
+
+/* ---------- ranking ---------- */
+
+let speedQuizRankingRequest = 0;
+
+// Only for the drill that is chosen, and only when signed in: a guest has no
+// place in it, and is not asked to sign in for one.
+function loadSpeedQuizRanking() {
+    let request = ++speedQuizRankingRequest;
+
+    if (!currentUserId) {
+        $('#speedQuizRanking').hide();
+        return;
+    }
+
+    let timed = speedQuizObj.kind === 'timed';
+    fetchSpeedQuizRanking(speedQuizObj.mode, timed ? SPEED_QUIZ_TIMED_SECONDS : speedQuizObj.size,
+        speedQuizObj.kind, speedQuizObj.answer).then(function (rows) {
+        // another drill or another child since then
+        if (request !== speedQuizRankingRequest) {
+            return;
+        }
+        // nothing to show is better than an error a child can do nothing about
+        $('#speedQuizRanking').toggle(rows !== null);
+        if (rows !== null) {
+            renderSpeedQuizRanking(rows);
+        }
+    });
+}
+
+function speedQuizRankingNote(rows) {
+    let timed = speedQuizObj.kind === 'timed';
+    let at = rows.findIndex(function (row) { return row.is_me; });
+
+    if (at === -1) {
+        let how = timed ? 'ลองทำสักรอบ' : 'ทำให้ถูกครบทุกข้อ';
+        return rows.length ? how + ' แล้วชื่อของเธอจะขึ้นที่นี่' : 'ยังไม่มีใครขึ้นอันดับ ' + how + ' มาเป็นคนแรกกัน';
+    }
+
+    let me = rows[at];
+    if (me.place === 1) {
+        return rows.length > 1 && rows[at === 0 ? 1 : 0].place === 1
+            ? 'ได้ที่ 1 ร่วมกัน เก่งมาก'
+            : 'เธออยู่อันดับ 1 เก่งมาก';
+    }
+
+    // the nearest one who is really ahead, not level
+    let ahead = rows.slice(0, at).reverse().find(function (row) { return row.place < me.place; });
+    if (!ahead) {
+        return '';
+    }
+    return timed
+        ? 'ทำถูกอีก ' + (ahead.value - me.value) + ' ข้อ จะทันอันดับ ' + ahead.place
+        : 'เร็วขึ้นอีก ' + (Math.floor(me.value / 1000) - Math.floor(ahead.value / 1000)) + ' วินาที จะทันอันดับ ' + ahead.place;
+}
+
+function renderSpeedQuizRanking(rows) {
+    let timed = speedQuizObj.kind === 'timed';
+
+    $('#speedQuizRankingDrill').text(SPEED_QUIZ_MODE_NAMES[speedQuizObj.mode] + ' ' +
+        (timed ? '1 นาที' : speedQuizObj.size + ' ข้อ') +
+        (speedQuizObj.answer === 'choice' ? ' แบบ 3 ตัวเลือก' : ' แบบพิมพ์คำตอบ'));
+
+    // names were typed by other people, so they only ever go in as text
+    $('#speedQuizPodium').empty().append([0, 1, 2].map(function (i) {
+        let row = rows[i];
+        let $step = $('<li class="sq-step">').attr('data-place', row ? row.place : i + 1);
+
+        if (!row) {
+            return $step.addClass('is-open').append(
+                $('<span class="sq-step-face" aria-hidden="true">').text('?'),
+                $('<span class="sq-step-name">').text('ยังว่าง'),
+                $('<span class="sq-step-block">').append($('<b>').text(i + 1))
+            );
+        }
+        return $step.toggleClass('is-me', row.is_me).append(
+            row.place === 1 ? $('<i class="bi bi-trophy-fill sq-step-trophy" aria-hidden="true">') : null,
+            $('<span class="sq-step-face" aria-hidden="true">').text(Array.from(row.username)[0].toUpperCase()),
+            $('<span class="sq-step-name">').text(row.username),
+            $('<span class="sq-step-value">').text(formatSpeedQuizBest(row.value)),
+            $('<span class="sq-step-block">').append($('<b>').text(row.place))
+        );
+    }));
+
+    $('#speedQuizRanks').empty().append(rows.slice(3).map(function (row, i) {
+        return $('<li class="sq-rank">')
+            .toggleClass('is-me', row.is_me)
+            // the list jumps from the first five to around the child
+            .toggleClass('is-after-gap', i === 2 && row.place > rows[4].place + 1)
+            .append(
+                $('<b>').text(row.place),
+                $('<span class="sq-rank-name">').text(row.username),
+                $('<span class="sq-rank-value">').text(formatSpeedQuizBest(row.value))
+            );
+    }));
+
+    $('#speedQuizRankingNote').text(speedQuizRankingNote(rows));
+}
 
 /* ---------- the drill chosen last time ---------- */
 
@@ -697,3 +817,4 @@ function restoreSpeedQuizChoices() {
 
 restoreSpeedQuizChoices();
 loadSpeedQuizBestTime();
+loadSpeedQuizRanking();
