@@ -736,47 +736,89 @@ function speedQuizRankingNote(rows) {
         : 'เร็วขึ้นอีก ' + (Math.floor(me.value / 1000) - Math.floor(ahead.value / 1000)) + ' วินาที จะทันอันดับ ' + ahead.place;
 }
 
-function renderSpeedQuizRanking(rows) {
-    let timed = speedQuizObj.kind === 'timed';
+// The same colour for the same name every time, so a child learns to spot it.
+const SPEED_QUIZ_FACES = ['--green', '--orange', '--purple', '--pink', '--teal', '--blue', '--brown', '--indigo'];
 
-    $('#speedQuizRankingDrill').text(SPEED_QUIZ_MODE_NAMES[speedQuizObj.mode] + ' ' +
-        (timed ? '1 นาที' : speedQuizObj.size + ' ข้อ') +
-        (speedQuizObj.answer === 'choice' ? ' แบบ 3 ตัวเลือก' : ' แบบพิมพ์คำตอบ'));
+function speedQuizFaceColour(name) {
+    let sum = Array.from(name).reduce(function (total, letter) {
+        return (total * 31 + letter.codePointAt(0)) % 9973;
+    }, 7);
+    return 'var(' + SPEED_QUIZ_FACES[sum % SPEED_QUIZ_FACES.length] + ')';
+}
 
+// What was last shown, to tell when the child has moved up.
+let speedQuizRankingShown = { drill: '', names: [] };
+const SPEED_QUIZ_OPEN_PLACES = 3;
+
+function speedQuizRankRow(row) {
     // names were typed by other people, so they only ever go in as text
-    $('#speedQuizPodium').empty().append([0, 1, 2].map(function (i) {
-        let row = rows[i];
-        let $step = $('<li class="sq-step">').attr('data-place', row ? row.place : i + 1);
+    return $('<li class="sq-rank">')
+        .toggleClass('is-me', row.is_me)
+        .attr('data-place', row.place)
+        .append(
+            $('<b class="sq-rank-place">').text(row.place),
+            $('<span class="sq-rank-face" aria-hidden="true">')
+                .css('background', speedQuizFaceColour(row.username))
+                .text(Array.from(row.username)[0].toUpperCase()),
+            $('<span class="sq-rank-name">').text(row.username),
+            $('<span class="sq-rank-value">').text(formatSpeedQuizBest(row.value))
+        );
+}
 
-        if (!row) {
-            return $step.addClass('is-open').append(
-                $('<span class="sq-step-face" aria-hidden="true">').text('?'),
-                $('<span class="sq-step-name">').text('ยังว่าง'),
-                $('<span class="sq-step-block">').append($('<b>').text(i + 1))
+function speedQuizOpenRow(place) {
+    return $('<li class="sq-rank is-open">').attr('data-place', place).append(
+        $('<b class="sq-rank-place">').text(place),
+        $('<span class="sq-rank-face" aria-hidden="true">').text('?'),
+        $('<span class="sq-rank-name">').text('ยังว่าง')
+    );
+}
+
+// Rows start where they were and slide to where they are now: the child climbs
+// past the others, who each step down.
+function slideSpeedQuizRanks($rows, before) {
+    let step = $rows.length > 1 ? $rows[1].offsetTop - $rows[0].offsetTop : 0;
+
+    $rows.each(function (now) {
+        let was = before.indexOf($(this).find('.sq-rank-name').text());
+        // a name that was not on the list comes in from below it
+        let moved = (was === -1 ? before.length : was) - now;
+        if (moved && this.animate) {
+            this.animate(
+                [{ transform: 'translateY(' + moved * step + 'px)' }, { transform: 'none' }],
+                { duration: 900, delay: 350, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'backwards' }
             );
         }
-        return $step.toggleClass('is-me', row.is_me).append(
-            row.place === 1 ? $('<i class="bi bi-trophy-fill sq-step-trophy" aria-hidden="true">') : null,
-            $('<span class="sq-step-face" aria-hidden="true">').text(Array.from(row.username)[0].toUpperCase()),
-            $('<span class="sq-step-name">').text(row.username),
-            $('<span class="sq-step-value">').text(formatSpeedQuizBest(row.value)),
-            $('<span class="sq-step-block">').append($('<b>').text(row.place))
-        );
-    }));
+    });
+}
 
-    $('#speedQuizRanks').empty().append(rows.slice(3).map(function (row, i) {
-        return $('<li class="sq-rank">')
-            .toggleClass('is-me', row.is_me)
-            // the list jumps from the first five to around the child
-            .toggleClass('is-after-gap', i === 2 && row.place > rows[4].place + 1)
-            .append(
-                $('<b>').text(row.place),
-                $('<span class="sq-rank-name">').text(row.username),
-                $('<span class="sq-rank-value">').text(formatSpeedQuizBest(row.value))
-            );
-    }));
+function renderSpeedQuizRanking(rows) {
+    let timed = speedQuizObj.kind === 'timed';
+    let drill = SPEED_QUIZ_MODE_NAMES[speedQuizObj.mode] + ' ' +
+        (timed ? '1 นาที' : speedQuizObj.size + ' ข้อ') +
+        (speedQuizObj.answer === 'choice' ? ' แบบ 3 ตัวเลือก' : ' แบบพิมพ์คำตอบ');
+    let names = rows.map(function (row) { return row.username; });
+    let before = speedQuizRankingShown;
+    let me = rows.findIndex(function (row) { return row.is_me; });
 
+    let $rows = rows.map(function (row, i) {
+        // the list jumps from the first five to around the child
+        return speedQuizRankRow(row).toggleClass('is-after-gap', i === 5 && row.place > rows[4].place + 1);
+    });
+    for (let place = rows.length + 1; place <= SPEED_QUIZ_OPEN_PLACES; place++) {
+        $rows.push(speedQuizOpenRow(place));
+    }
+
+    $('#speedQuizRankingDrill').text(drill);
+    $('#speedQuizRanks').empty().append($rows);
     $('#speedQuizRankingNote').text(speedQuizRankingNote(rows));
+
+    if (me !== -1 && before.drill === drill && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let was = before.names.indexOf(names[me]);
+        if (was === -1 || was > me) {
+            slideSpeedQuizRanks($('#speedQuizRanks .sq-rank').slice(0, rows.length), before.names);
+        }
+    }
+    speedQuizRankingShown = { drill: drill, names: names };
 }
 
 /* ---------- the drill chosen last time ---------- */

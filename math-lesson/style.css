@@ -1535,154 +1535,63 @@ body.sq-running .app-navbar {
   color: var(--muted);
 }
 
-.sq-podium,
+.sq-ranking-cup {
+  color: #ffb800;
+  font-size: 3rem;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+
 .sq-ranks {
   width: 100%;
-  max-width: 460px;
-  margin: 0;
+  max-width: 520px;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
-}
-
-.sq-podium {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: end;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.sq-step {
-  /* bright enough to look like a medal, so what stands on them is dark */
-  --medal: #e9a06c;
-  --medal-soft: #fbeade;
-  --medal-ink: #6b3310;
-  --step: 52px;
-  order: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-}
-
-.sq-step:nth-child(1) { order: 2; }
-.sq-step:nth-child(2) { order: 1; }
-.sq-step[data-place="1"] { --medal: #ffc930; --medal-soft: #fff3cc; --medal-ink: #6e4a00; --step: 112px; }
-.sq-step[data-place="2"] { --medal: #c2cad6; --medal-soft: #eef1f5; --medal-ink: #3c4655; --step: 80px; }
-
-.sq-step-face {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 4px solid var(--medal);
-  border-radius: 50%;
-  background: var(--medal-soft);
-  color: var(--medal-ink);
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.sq-step[data-place="1"] .sq-step-face {
-  width: 72px;
-  height: 72px;
-  font-size: 2rem;
-}
-
-.sq-step-name {
-  max-width: 100%;
-  margin-top: 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-
-.sq-step-value {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.sq-step-block {
-  width: 100%;
-  height: var(--step);
-  margin-top: 8px;
-  padding-top: 8px;
-  border-radius: 14px 14px 0 0;
-  background: var(--medal);
-  color: var(--medal-ink);
-  font-size: 1.6rem;
-  line-height: 1.2;
-  transform-origin: bottom;
-  animation: sqStepRise .5s var(--ease) backwards;
-}
-
-/* third, second, first, the way it is announced */
-.sq-step:nth-child(2) .sq-step-block { animation-delay: .12s; }
-.sq-step:nth-child(1) .sq-step-block { animation-delay: .24s; }
-
-@keyframes sqStepRise {
-  from { transform: scaleY(0); }
-}
-
-.sq-step-trophy {
-  margin-bottom: 4px;
-  color: #ffb800;
-  font-size: 1.7rem;
-  line-height: 1;
-}
-
-.sq-step.is-me .sq-step-face {
-  box-shadow: 0 0 0 3px var(--card-bg), 0 0 0 6px var(--accent);
-}
-
-.sq-step.is-me .sq-step-name {
-  margin-top: 12px;
-}
-
-.sq-step.is-me .sq-step-name,
-.sq-rank.is-me .sq-rank-name {
-  color: var(--accent);
-}
-
-/* a place nobody has taken yet */
-.sq-step.is-open .sq-step-face {
-  border: 2px dashed var(--border);
-  background: transparent;
-  color: var(--muted);
-}
-
-.sq-step.is-open .sq-step-name {
-  color: var(--muted);
-  font-weight: 400;
-}
-
-.sq-step.is-open .sq-step-block {
-  background: var(--fill);
-  color: var(--muted);
-}
-
-.sq-ranks {
-  border-top: 2px solid var(--border);
 }
 
 .sq-rank {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 48px;
-  padding: 4px 14px;
-  border-bottom: .5px solid var(--border);
+  height: 68px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
   text-align: left;
 }
 
-.sq-rank:last-child {
-  border-bottom: none;
+.sq-rank-place {
+  flex: 0 0 36px;
+  color: var(--muted);
+  font-size: 1.15rem;
+  text-align: center;
 }
 
-.sq-rank b {
-  min-width: 28px;
-  color: var(--muted);
+/* a medal for the first three, bright in both modes with a dark number */
+.sq-rank:is([data-place="1"], [data-place="2"], [data-place="3"]) .sq-rank-place {
+  height: 36px;
+  border: 3px solid var(--medal-edge);
+  border-radius: 50%;
+  background: var(--medal);
+  color: var(--medal-ink);
+  font-size: 1.05rem;
+  line-height: 30px;
+}
+
+.sq-rank[data-place="1"] { --medal: #ffc930; --medal-edge: #eba900; --medal-ink: #6e4a00; }
+.sq-rank[data-place="2"] { --medal: #d3dae4; --medal-edge: #a9b4c3; --medal-ink: #3c4655; }
+.sq-rank[data-place="3"] { --medal: #f0b283; --medal-edge: #d28549; --medal-ink: #6b3310; }
+
+.sq-rank-face {
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--on-accent);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 48px;
+  text-align: center;
 }
 
 .sq-rank-name {
@@ -1691,20 +1600,68 @@ body.sq-running .app-navbar {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 .sq-rank-value {
+  color: var(--muted);
+  font-size: 1.05rem;
   font-variant-numeric: tabular-nums;
 }
 
+/* over the others while it climbs past them; the tint is laid on the card
+   colour so that nothing shows through */
 .sq-rank.is-me {
-  border-radius: var(--radius-md);
-  background: var(--accent-bg);
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(var(--accent-bg), var(--accent-bg)) var(--card-bg);
+}
+
+.sq-rank.is-me :is(.sq-rank-name, .sq-rank-value) {
+  color: var(--accent);
+}
+
+.sq-rank.is-me .sq-rank-value {
+  font-weight: 700;
+}
+
+/* a place nobody has taken yet */
+.sq-rank.is-open .sq-rank-place {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--muted);
+}
+
+.sq-rank.is-open .sq-rank-face {
+  border: 2px dashed var(--border);
+  color: var(--muted);
+  line-height: 44px;
+}
+
+.sq-rank.is-open .sq-rank-name {
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .sq-rank.is-after-gap {
-  margin-top: 14px;
+  margin-top: 25px;
+}
+
+.sq-rank.is-after-gap::before {
+  content: '';
+  position: absolute;
+  left: 32px;
+  margin-top: -80px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 -7px var(--muted), 0 7px var(--muted);
+}
+
+.sq-rank.is-after-gap {
+  position: relative;
 }
 
 .sq-ranking-note {
