@@ -431,7 +431,7 @@ var finalQuizIndicators = {
         { code: 'ค 1.1 ป.5/6', text: 'หาผลคูณของทศนิยมที่ผลคูณเป็นทศนิยมไม่เกิน 3 ตำแหน่ง', lesson: 'p5decimal', build: function () { return finalDecimal('×', '×'); } },
         { code: 'ค 1.1 ป.5/7', text: 'หาผลหารที่ตัวตั้งเป็นจำนวนนับหรือทศนิยมไม่เกิน 3 ตำแหน่ง และตัวหารเป็นจำนวนนับ', lesson: 'p5decimal', build: function () { return finalDecimal('÷', '÷'); } },
         { code: 'ค 1.1 ป.5/8', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาทศนิยม 2 ขั้นตอน', lesson: 'p5wordproblem', build: function () { return finalWordProblem(wordProblemP5Builders.decimal); } },
-        { code: 'ค 1.1 ป.5/9', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาร้อยละไม่เกิน 2 ขั้นตอน', lesson: 'p5wordproblem', also: ['p5percentage'], build: function () { return finalWordProblem(wordProblemP5Builders.percent); } },
+        { code: 'ค 1.1 ป.5/9', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาร้อยละไม่เกิน 2 ขั้นตอน', lesson: 'p5wordproblem', also: ['p5percentage', 'p5percent'], build: function () { return finalWordProblem(wordProblemP5Builders.percent); } },
         { code: 'ค 2.1 ป.5/1', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาเกี่ยวกับความยาวที่มีการเปลี่ยนหน่วยและเขียนในรูปทศนิยม', lesson: 'p5measure', build: function () { return finalMeasure(measureBuilders.length); } },
         { code: 'ค 2.1 ป.5/2', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาเกี่ยวกับน้ำหนักที่มีการเปลี่ยนหน่วยและเขียนในรูปทศนิยม', lesson: 'p5measure', build: function () { return finalMeasure(measureBuilders.weight); } },
         { code: 'ค 2.1 ป.5/3', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาเกี่ยวกับปริมาตรและความจุของทรงสี่เหลี่ยมมุมฉาก', lesson: 'p5volume', also: ['p5capacity'], build: finalVolume },

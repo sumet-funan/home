@@ -625,6 +625,129 @@ const VOLUME_WORD_QUESTIONS = [
     },
 ];
 
+/* ---------- reading and writing percentages ---------- */
+
+// every one of these goes into 100 a whole number of times
+const PERCENT_BOTTOMS = [2, 4, 5, 10, 20, 25, 50];
+
+// 5% and 50% are the pair most often mixed up, so both kinds come up a lot
+function randomPercent() {
+    return pickOne([randomInt(1, 9), randomInt(1, 9) * 10, randomInt(11, 99), randomInt(11, 99)]);
+}
+
+function percentDecimal(percent) {
+    return +(percent / 100).toFixed(4);
+}
+
+function percentFraction(percent) {
+    let divisor = gcfOf(percent, 100);
+    return `${percent / divisor}/${100 / divisor}`;
+}
+
+function hundredGridFigure(percent, isAcross) {
+    let cells = Array.from({ length: 100 }, function (unused, index) {
+        let tens = Math.floor(index / 10) * 18 + 1, ones = index % 10 * 18 + 1;
+        return `<rect class="figure-cell${index < percent ? ' is-on' : ''}" x="${isAcross ? ones : tens}" y="${isAcross ? tens : ones}" width="18" height="18"/>`;
+    }).join('');
+
+    return `<svg viewBox="0 0 182 182" width="182" height="182" role="img" aria-label="ตาราง 100 ช่อง">${cells}</svg>`;
+}
+
+function percentGridQuestion() {
+    let percent = randomPercent(), figure = hundredGridFigure(percent, Math.random() < 0.5);
+
+    return pickOne([
+        { text: 'ตารางมี 100 ช่อง ส่วนที่ระบายสีคิดเป็นร้อยละเท่าใด', figure: figure, answer: percent },
+        { text: 'ตารางมี 100 ช่อง ส่วนที่ระบายสีคิดเป็นกี่เปอร์เซ็นต์', figure: figure, answer: percent, unit: '%' },
+        { text: 'ตารางมี 100 ช่อง ส่วนที่ไม่ได้ระบายสีคิดเป็นร้อยละเท่าใด', figure: figure, answer: 100 - percent },
+    ]);
+}
+
+const PERCENT_MEANINGS = [
+    { who: 'นักเรียน', does: 'ชอบเล่นกีฬา', unit: 'คน' },
+    { who: 'นักเรียน', does: 'มาโรงเรียนด้วยรถประจำทาง', unit: 'คน' },
+    { who: 'ไข่ในแผง', does: 'เป็นไข่เป็ด', unit: 'ฟอง' },
+    { who: 'หนังสือในห้องสมุด', does: 'เป็นนิทาน', unit: 'เล่ม' },
+];
+
+function percentWriteQuestion() {
+    let percent = randomPercent(), item = pickOne(PERCENT_MEANINGS);
+
+    return pickOne([
+        function () {
+            return choiceQuestion(`ร้อยละ ${percent} เขียนโดยใช้สัญลักษณ์ % ได้อย่างไร`, percent + '%', [percentDecimal(percent) + '%', percent + '/100%', percent * 100 + '%']);
+        },
+        function () {
+            return choiceQuestion(`${percent}% หมายถึงข้อใด`, `${percent} ส่วน ใน 100 ส่วน`,
+                [`${percent} ส่วน ใน 10 ส่วน`, `100 ส่วน ใน ${percent} ส่วน`, `${percent} ส่วน ใน 1,000 ส่วน`]);
+        },
+        function () {
+            return { text: `${item.who}ร้อยละ ${percent} ${item.does} ถ้ามีทั้งหมด 100 ${item.unit} จะมีที่${item.does}กี่${item.unit}`, answer: percent, unit: item.unit };
+        },
+        function () {
+            return { text: `${item.who} ${percent}% ${item.does} ส่วนที่เหลือที่ไม่ได้${item.does}คิดเป็นกี่เปอร์เซ็นต์`, answer: 100 - percent, unit: '%' };
+        },
+    ])();
+}
+
+function percentFractionQuestion() {
+    if (Math.random() < 0.4) {
+        let percent = randomPercent();
+        return Object.assign({ text: `${pickOne([`ร้อยละ ${percent}`, `${percent}%`])} เขียนเป็นเศษส่วนได้อย่างไร` }, fractionFields(percent, 100));
+    }
+
+    let bottom = pickOne(PERCENT_BOTTOMS.concat(100)), top = randomInt(1, bottom - 1);
+    return { text: `${top}/${bottom} เขียนเป็นร้อยละได้เท่าใด`, answer: top * 100 / bottom };
+}
+
+function percentDecimalQuestion() {
+    let percent = randomPercent();
+
+    return Math.random() < 0.5
+        ? { text: `${pickOne([`ร้อยละ ${percent}`, `${percent}%`])} เขียนเป็นทศนิยมได้อย่างไร`, answer: percentDecimal(percent) }
+        : { text: `${percentDecimal(percent)} คิดเป็นกี่เปอร์เซ็นต์`, answer: percent, unit: '%' };
+}
+
+const PERCENT_FORMS = [
+    function (percent) { return percent + '%'; },
+    percentDecimal,
+    percentFraction,
+];
+
+function percentMatchQuestion() {
+    let percent = randomPercent(), forms = shuffleList(PERCENT_FORMS);
+    // the point in the wrong place, the part left over, and the digits swapped round
+    let slips = [percent * 10, percent / 10, 100 - percent, percent % 10 * 10 + Math.floor(percent / 10), percent + 10]
+        .filter(function (value, index, all) { return value && value !== percent && all.indexOf(value) === index; });
+    let wrong = shuffleList(slips).slice(0, 3).map(function (value) {
+        return String((value % 1 ? pickOne(PERCENT_FORMS.slice(0, 2)) : pickOne(PERCENT_FORMS))(value));
+    });
+
+    return choiceQuestion(`ข้อใดเท่ากับ ${forms[0](percent)}`, String(forms[1](percent)), wrong);
+}
+
+function percentCompareQuestion() {
+    let first = randomPercent(), forms = shuffleList(PERCENT_FORMS);
+    let second = pickOne([first, first < 10 ? first * 10 : Math.floor(first / 10), randomPercent(), randomPercent()]);
+    let pair = shuffleList([first, second]);
+
+    return compareQuestion(`${forms[0](pair[0])} □ ${forms[1](pair[1])} เครื่องหมายใดเติมใน □ ได้ถูกต้อง`, pair[0], pair[1]);
+}
+
+const PERCENT_PARTS = [
+    function (part, total) { return `สอบได้ ${part} คะแนน จากคะแนนเต็ม ${total} คะแนน คิดเป็นร้อยละเท่าใด`; },
+    function (part, total) { return `มีลูกโป่ง ${total} ลูก เป็นสีแดง ${part} ลูก ลูกโป่งสีแดงคิดเป็นร้อยละเท่าใดของลูกโป่งทั้งหมด`; },
+    function (part, total) { return `ห้องหนึ่งมีนักเรียน ${total} คน ใส่แว่น ${part} คน คนที่ใส่แว่นคิดเป็นร้อยละเท่าใดของทั้งห้อง`; },
+];
+
+function percentPartQuestion() {
+    // 40 is not a factor of 100, but parts of it still come to a whole percentage
+    let total = pickOne([10, 20, 25, 50, 40, 200]), step = total > 25 ? total / gcfOf(total, 100) : 1;
+    let part = randomInt(1, total / step - 1) * step;
+
+    return { text: pickOne(PERCENT_PARTS)(part, total), answer: part * 100 / total };
+}
+
 /* ---------- the lessons ---------- */
 
 function learnCrossing(marks, isParallel, label) {
@@ -640,6 +763,61 @@ function learnNumbers(places) {
 }
 
 addLessons('p5', [
+    // บัญญัติไตรยางศ์ then ร้อยละ, which open the second ป.5 book
+    { moved: 'menu_p5_proportion' },
+    {
+        id: 'p5percent', menu: 'อ่านและเขียนร้อยละ', title: 'อ่านและเขียนร้อยละ (ป.5)', label: 'อ่านและเขียนร้อยละ (ป.5)',
+        intro: 'รู้ความหมายของร้อยละ และเขียนเป็นเศษส่วนกับทศนิยม', icon: 'bi-grid-3x3-gap-fill', op: 'percentage',
+        modes: [
+            { label: 'ตารางร้อยช่อง', build: percentGridQuestion },
+            { label: 'ความหมาย', build: percentWriteQuestion },
+            { label: 'เศษส่วน', build: percentFractionQuestion },
+            { label: 'ทศนิยม', build: percentDecimalQuestion },
+            { label: 'เทียบกัน', build: function () { return pickOne([percentMatchQuestion, percentCompareQuestion])(); } },
+            { label: 'คิดเป็นร้อยละ', build: percentPartQuestion },
+        ],
+        learn: [{
+            label: 'ความหมาย',
+            title: 'ร้อยละ คือ กี่ส่วนใน 100 ส่วน',
+            steps: [
+                { say: 'แบ่งรูปเป็น 100 ช่องเท่า ๆ กัน ระบายสี 25 ช่อง เรียกว่า <strong>ร้อยละ 25</strong>', show: hundredGridFigure(25, false) },
+                { say: 'ร้อยละ กับ เปอร์เซ็นต์ คือคำเดียวกัน ใช้สัญลักษณ์ %', show: learnLines(['ร้อยละ 25 = <strong>25%</strong>']) },
+                { say: 'ทั้งหมดคือร้อยละ 100 ส่วนที่ไม่ได้ระบายสีจึงเป็น 100 − 25', show: learnLines(['100 − 25 = <strong>ร้อยละ 75</strong>']) },
+            ],
+        }, {
+            label: 'เศษส่วน',
+            title: 'ร้อยละ กับ เศษส่วน',
+            steps: [
+                { say: 'ร้อยละเขียนเป็นเศษส่วนที่มี<strong>ตัวส่วนเป็น 100</strong>', show: learnLines([`25% = ${learnFraction(25, 100)} = ${learnFraction(1, 4)}`]) },
+                { say: 'ถ้าตัวส่วนยังไม่เป็น 100 ให้คูณทั้งเศษและส่วน<strong>ให้ตัวส่วนเป็น 100</strong> ก่อน', show: learnLines([`${learnFraction(3, 5)} = ${learnFraction('3 × 20', '5 × 20')} = ${learnFraction(60, 100)}`]) },
+                { say: 'แล้วอ่านตัวเศษเป็นร้อยละได้เลย', show: learnLines([`${learnFraction(60, 100)} = <strong>ร้อยละ 60</strong>`]) },
+            ],
+        }, {
+            label: 'ทศนิยม',
+            title: 'ร้อยละ กับ ทศนิยม',
+            steps: [
+                { say: 'ร้อยละเป็นทศนิยม ให้หารด้วย 100', show: learnLines([`25% = ${learnFraction(25, 100)} = <strong>0.25</strong>`]) },
+                { say: 'ระวัง 5% กับ 50% ไม่เท่ากัน 5% มีแค่ 5 ใน 100 จึงต้องมี 0 หน้าเลข 5', show: learnLines(['5% = <strong>0.05</strong>', '50% = <strong>0.50 = 0.5</strong>']) },
+                { say: 'ทศนิยมเป็นร้อยละ ให้คูณด้วย 100', show: learnLines(['0.4 × 100 = 40', '0.4 = <strong>40%</strong>']) },
+            ],
+        }, {
+            label: 'เทียบกัน',
+            title: '0.3 กับ 1/4 อันไหนมากกว่า',
+            steps: [
+                { say: 'รูปแบบไม่เหมือนกัน เปลี่ยนเป็นร้อยละให้หมดก่อน', show: learnLines(['0.3 = 30%', `${learnFraction(1, 4)} = ${learnFraction(25, 100)} = 25%`]) },
+                { say: 'แล้วจึงเทียบกัน', show: learnLines(['30% &gt; 25%', `<strong>0.3 มากกว่า ${learnFraction(1, 4)}</strong>`]) },
+            ],
+        }, {
+            label: 'คิดเป็นร้อยละ',
+            title: 'สอบได้ 18 คะแนน จากคะแนนเต็ม 20 คะแนน',
+            steps: [
+                { say: 'เขียนเป็นเศษส่วน ส่วนที่ได้อยู่บน ทั้งหมดอยู่ล่าง', show: learnLines([learnFraction(18, 20)]) },
+                { say: 'ทำตัวส่วนให้เป็น 100', show: learnLines([`${learnFraction('18 × 5', '20 × 5')} = ${learnFraction(90, 100)}`]) },
+                { say: 'ตอบเป็นร้อยละ', show: learnLines(['<strong>ตอบ ร้อยละ 90</strong>']) },
+            ],
+        }],
+    },
+    { moved: 'menu_p5_percentage' },
     {
         id: 'p5parallel', menu: 'เส้นขนานและมุม', title: 'เส้นขนานและมุม (ป.5)', label: 'เส้นขนานและมุม (ป.5)',
         intro: 'รู้จักเส้นขนาน เส้นตั้งฉาก มุมแย้ง และหาขนาดของมุม', icon: 'bi-hash', op: 'angle',

@@ -3255,6 +3255,15 @@ input[type=number] {
   stroke-dasharray: 5 4;
 }
 
+.figure-cell {
+  fill: var(--card-bg);
+  stroke: var(--muted);
+}
+
+.figure-cell.is-on {
+  fill: var(--accent);
+}
+
 .figure-box {
   fill: none;
   stroke: var(--accent);
