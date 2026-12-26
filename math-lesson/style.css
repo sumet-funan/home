@@ -3218,7 +3218,7 @@ input[type=number] {
 }
 
 /* the line across is told apart from the two it cuts */
-.figure-cut {
+.figure-cut :is(.figure-line, .figure-parallel) {
   stroke: var(--muted);
 }
 
@@ -3228,6 +3228,31 @@ input[type=number] {
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.figure-name {
+  font-weight: 600;
+}
+
+.figure-dot {
+  fill: var(--text);
+}
+
+.figure-square {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.figure-side {
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+
+.figure-dash {
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
 }
 
 .figure-mark {
