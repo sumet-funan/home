@@ -3255,6 +3255,22 @@ input[type=number] {
   stroke-dasharray: 5 4;
 }
 
+.figure-box {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.figure-water {
+  fill: var(--accent-bg);
+}
+
+.figure-water-top {
+  fill: var(--accent);
+  opacity: 0.35;
+}
+
 .figure-mark {
   font-size: 15px;
   font-weight: 700;

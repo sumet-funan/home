@@ -451,7 +451,181 @@ function isParallelQuestion() {
     };
 }
 
-/* ---------- the lesson ---------- */
+/* ---------- units of volume and capacity ---------- */
+
+// `size` is how many millilitres one of the unit holds. Every amount is kept as
+// whole millilitres and divided once, so that a decimal answer comes out exact.
+const VOLUME_UNITS = {
+    cm3: { name: 'ลูกบาศก์เซนติเมตร', short: 'ลบ.ซม.', size: 1 },
+    ml: { name: 'มิลลิลิตร', short: 'มล.', size: 1 },
+    litre: { name: 'ลิตร', short: 'ลิตร', size: 1000 },
+    m3: { name: 'ลูกบาศก์เมตร', short: 'ลบ.ม.', size: 1000000 },
+};
+
+function volumeText(millilitres, unit) {
+    return `${commaNumber(millilitres / VOLUME_UNITS[unit].size)} ${VOLUME_UNITS[unit].name}`;
+}
+
+function volumeConvert(millilitres, from, to) {
+    return {
+        text: `${volumeText(millilitres, from)} เท่ากับกี่${VOLUME_UNITS[to].name}`,
+        answer: millilitres / VOLUME_UNITS[to].size,
+        unit: VOLUME_UNITS[to].short,
+    };
+}
+
+function jugFigure(millilitres) {
+    let bottom = 180, height = function (amount) { return bottom - amount * 0.15; };
+    let marks = '';
+
+    for (let amount = 100; amount <= 1000; amount += 100) {
+        let isNamed = amount % 200 === 0;
+        marks += `<line class="figure-tick" x1="60" y1="${height(amount)}" x2="${isNamed ? 84 : 74}" y2="${height(amount)}"/>`
+            + (isNamed ? `<text class="figure-text" text-anchor="end" x="52" y="${height(amount) + 5}">${commaNumber(amount)}</text>` : '');
+    }
+
+    return `<svg viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="เหยือกมีน้ำถึงขีด ${millilitres} มล.">
+        <rect class="figure-water" x="60" y="${height(millilitres)}" width="100" height="${bottom - height(millilitres)}"/>
+        <path class="figure-box" d="M 60 15 V ${bottom} H 160 V 15"/>${marks}
+        <text class="figure-text figure-name" text-anchor="middle" x="178" y="24">มล.</text></svg>`;
+}
+
+function litreConvertQuestion() {
+    let kind = randomInt(0, 3);
+
+    if (kind === 0) {
+        let level = randomInt(1, 10) * 100;
+        return { text: 'น้ำในเหยือกมีปริมาตรกี่ลูกบาศก์เซนติเมตร', figure: jugFigure(level), answer: level, unit: 'ลบ.ซม.' };
+    }
+    if (kind === 1) {
+        let units = shuffleList(['cm3', 'ml']);
+        return volumeConvert(randomInt(3, 190) * 5, units[0], units[1]);
+    }
+
+    let small = pickOne(['cm3', 'ml']), amount = randomInt(2, 95) * pickOne([50, 100, 100, 1000]);
+    return kind === 2 ? volumeConvert(amount, small, 'litre') : volumeConvert(amount, 'litre', small);
+}
+
+function cubicMetreQuestion() {
+    if (Math.random() < 0.25) {
+        let units = shuffleList(['m3', 'cm3']);
+        return volumeConvert(randomInt(1, 9) * 1000000, units[0], units[1]);
+    }
+    let units = shuffleList(['m3', 'litre']);
+    return volumeConvert(randomInt(2, 95) * pickOne([100, 100, 1000]) * 1000, units[0], units[1]);
+}
+
+function twoUnitsQuestion() {
+    // a small second part is the one that gets written in the wrong place
+    let whole = randomInt(1, 9), part = pickOne([randomInt(1, 19) * 5, randomInt(2, 19) * 50]);
+
+    if (Math.random() < 0.3) {
+        return Math.random() < 0.5
+            ? { text: `${whole} ลูกบาศก์เมตร ${part} ลิตร เท่ากับกี่ลิตร`, answer: whole * 1000 + part, unit: 'ลิตร' }
+            : { text: `${commaNumber(whole * 1000 + part)} ลิตร เท่ากับกี่ลูกบาศก์เมตร กี่ลิตร`, fields: [{ label: 'ลบ.ม.', value: whole }, { label: 'ลิตร', value: part }] };
+    }
+
+    let small = pickOne(['cm3', 'ml']);
+    return Math.random() < 0.5
+        ? { text: `${whole} ลิตร ${part} มิลลิลิตร เท่ากับกี่${VOLUME_UNITS[small].name}`, answer: whole * 1000 + part, unit: VOLUME_UNITS[small].short }
+        : { text: `${volumeText(whole * 1000 + part, small)} เท่ากับกี่ลิตร กี่มิลลิลิตร`, fields: [{ label: 'ลิตร', value: whole }, { label: 'มล.', value: part }] };
+}
+
+function volumeCompareQuestion() {
+    let units = shuffleList(pickOne([['litre', 'cm3'], ['litre', 'ml'], ['litre', 'm3'], ['cm3', 'ml']]));
+    let step = units.indexOf('m3') === -1 ? 50 : 50000;
+    let first = randomInt(3, 95), second = Math.random() < 0.3 ? first : first + pickOne([-1, 1]) * randomInt(1, 2);
+
+    // ten times too much or too little is what a slipped decimal point gives
+    if (second !== first && Math.random() < 0.4) {
+        second = first * 10;
+    }
+
+    let amounts = shuffleList([first, second]);
+    return compareQuestion(`${volumeText(amounts[0] * step, units[0])} □ ${volumeText(amounts[1] * step, units[1])} เครื่องหมายใดเติมใน □ ได้ถูกต้อง`, amounts[0], amounts[1]);
+}
+
+// A see-through box, drawn to scale: `long` across the front, `wide` going back.
+// `water` is how high the water stands in it.
+function boxFigure(box) {
+    let scale = Math.min(180 / (box.long + 0.45 * box.wide), 145 / (box.high + 0.35 * box.wide));
+    let back = { x: 0.45 * box.wide * scale, y: 0.35 * box.wide * scale };
+    let long = box.long * scale, high = box.high * scale;
+    let left = (300 - long - back.x) / 2, right = left + long, bottom = 185, top = bottom - high;
+    let unit = box.unit || 'ซม.';
+    let label = `กล่องทรงสี่เหลี่ยมมุมฉาก กว้าง ${box.wide} ยาว ${box.long} สูง ${box.high} ${unit}` + (box.water ? ` น้ำสูง ${box.water} ${unit}` : '');
+    let water = '';
+
+    if (box.water) {
+        let level = bottom - box.water * scale;
+        water = `<path class="figure-water" d="M ${left} ${bottom} V ${level} l ${back.x} ${-back.y} h ${long} V ${bottom - back.y} L ${right} ${bottom} Z"/>
+            <path class="figure-water-top" d="M ${left} ${level} H ${right} l ${back.x} ${-back.y} h ${-long} Z"/>
+            <text class="figure-text figure-name" text-anchor="middle" x="${left + long / 2}" y="${(level + bottom) / 2 + 5}">น้ำสูง ${box.water} ${unit}</text>`;
+    }
+
+    return `<svg viewBox="0 0 300 215" width="300" height="215" role="img" aria-label="${label}">${water}
+        <path class="figure-box" d="M ${left} ${bottom} V ${top} H ${right} V ${bottom} Z M ${left} ${top} l ${back.x} ${-back.y} h ${long} L ${right} ${top} M ${right + back.x} ${top - back.y} v ${high} L ${right} ${bottom}"/>
+        <text class="figure-text figure-name" text-anchor="middle" x="${left + long / 2}" y="${bottom + 20}">${box.long} ${unit}</text>
+        <text class="figure-text figure-name" x="${right + back.x / 2 + 8}" y="${bottom - back.y / 2 + 14}">${box.wide} ${unit}</text>
+        <text class="figure-text figure-name" text-anchor="end" x="${left - 8}" y="${bottom - high / 2 + 5}">${box.high} ${unit}</text></svg>`;
+}
+
+function boxCapacityQuestion() {
+    if (Math.random() < 0.35) {
+        let wide = randomInt(1, 3), box = { wide: wide, long: wide + randomInt(0, 3), high: pickOne([1, 1.5, 2, 2.5]), unit: 'ม.' };
+        return {
+            text: 'แท็งก์น้ำทรงสี่เหลี่ยมมุมฉาก วัดภายในได้ดังรูป จุน้ำได้กี่ลิตร',
+            figure: boxFigure(box), answer: box.wide * box.long * box.high * 1000, unit: 'ลิตร',
+        };
+    }
+
+    let inLitres = Math.random() < 0.5, step = inLitres ? 10 : 5, wide = randomInt(1, 3);
+    let box = { wide: wide * step, long: (wide + randomInt(0, 3)) * step, high: randomInt(2, 4) * step };
+    let volume = box.wide * box.long * box.high;
+
+    return {
+        text: `กล่องทรงสี่เหลี่ยมมุมฉาก วัดภายในได้ดังรูป จุน้ำได้กี่${inLitres ? 'ลิตร' : 'มิลลิลิตร'}`,
+        figure: boxFigure(box), answer: inLitres ? volume / 1000 : volume, unit: inLitres ? 'ลิตร' : 'มล.',
+    };
+}
+
+// wide enough for the words on the water to fit inside the box
+function randomTank() {
+    let wide = randomInt(1, 4) * 10;
+    return { wide: wide, long: Math.max(30, wide + randomInt(0, 2) * 10), high: randomInt(3, 4) * 10, water: randomInt(2, 5) * 5 };
+}
+
+const VOLUME_WORD_QUESTIONS = [
+    function () {
+        let tank = randomTank();
+        return { text: 'ตู้ปลาใบนี้มีน้ำอยู่กี่ลิตร', figure: boxFigure(tank), answer: tank.wide * tank.long * tank.water / 1000, unit: 'ลิตร' };
+    },
+    function () {
+        let tank = randomTank();
+        return { text: 'ต้องเติมน้ำอีกกี่ลิตร น้ำจึงจะเต็มตู้ปลาใบนี้', figure: boxFigure(tank), answer: tank.wide * tank.long * (tank.high - tank.water) / 1000, unit: 'ลิตร' };
+    },
+    function () {
+        let tank = randomTank();
+        return {
+            text: `ถังทรงสี่เหลี่ยมมุมฉาก ก้นถังกว้าง ${tank.wide} ซม. ยาว ${tank.long} ซม. เทน้ำลงไป ${commaNumber(tank.wide * tank.long * tank.water / 1000)} ลิตร น้ำสูงกี่เซนติเมตร`,
+            answer: tank.water, unit: 'ซม.',
+        };
+    },
+    function () {
+        let glass = pickOne([200, 250, 300, 500]), total = glass * randomInt(4, 24);
+        return { text: `มีน้ำส้ม ${commaNumber(total / 1000)} ลิตร แบ่งใส่ขวด ขวดละ ${glass} ลูกบาศก์เซนติเมตร ได้กี่ขวดพอดี`, answer: total / glass, unit: 'ขวด' };
+    },
+    function () {
+        let rate = pickOne([50, 100, 200, 250]), minutes = randomInt(2, 12) * 10;
+        return { text: `บ่อน้ำจุ ${commaNumber(rate * minutes / 1000)} ลูกบาศก์เมตร เปิดน้ำใส่นาทีละ ${rate} ลิตร กี่นาทีจึงจะเต็มบ่อ`, answer: minutes, unit: 'นาที' };
+    },
+    function () {
+        let glass = pickOne([150, 200, 250]), days = randomInt(3, 6), start = (Math.floor(glass * days / 500) + randomInt(1, 3)) * 500;
+        return { text: `มีนม ${commaNumber(start / 1000)} ลิตร ${pickOne(wordNames)}ดื่มวันละ ${glass} มิลลิลิตร ครบ ${days} วัน เหลือนมกี่มิลลิลิตร`, answer: start - glass * days, unit: 'มล.' };
+    },
+];
+
+/* ---------- the lessons ---------- */
 
 function learnCrossing(marks, isParallel, label) {
     let drawn = {};
@@ -547,6 +721,67 @@ addLessons('p5', [
     { moved: 'menu_p5_quadrilateral' },
     { moved: 'menu_p5_quadarea' },
     { moved: 'menu_p5_prism' },
+    { moved: 'menu_p5_volume' },
+    {
+        id: 'p5capacity', menu: 'หน่วยปริมาตรและความจุ', title: 'หน่วยปริมาตรและความจุ (ป.5)', label: 'หน่วยปริมาตรและความจุ (ป.5)',
+        intro: 'เปลี่ยนหน่วยระหว่าง ลบ.ซม. มล. ลิตร และ ลบ.ม.', icon: 'bi-droplet-half', op: 'capacity',
+        modes: [
+            { label: 'ลบ.ซม. กับลิตร', build: litreConvertQuestion },
+            { label: 'ลบ.ม. กับลิตร', build: cubicMetreQuestion },
+            { label: 'สองหน่วย', build: twoUnitsQuestion },
+            { label: 'เปรียบเทียบ', build: volumeCompareQuestion },
+            { label: 'กล่องจุเท่าไร', build: boxCapacityQuestion },
+            { label: 'โจทย์ปัญหา', build: function () { return pickOne(VOLUME_WORD_QUESTIONS)(); } },
+        ],
+        learn: [{
+            label: 'ลบ.ซม. กับลิตร',
+            title: '1 ลูกบาศก์เซนติเมตร จุน้ำ 1 มิลลิลิตร',
+            steps: [
+                { say: 'กล่องเล็กที่กว้าง ยาว สูง ด้านละ 1 ซม. จุน้ำได้ <strong>1 มิลลิลิตร</strong> พอดี สองหน่วยนี้จึงใช้ตัวเลขเดียวกัน', show: learnLines(['<strong>1 ลบ.ซม. = 1 มล.</strong>', '350 ลบ.ซม. = 350 มล.']) },
+                { say: 'กล่องที่กว้าง ยาว สูง ด้านละ 10 ซม. จุน้ำได้ 10 × 10 × 10 = 1,000 ลบ.ซม. เท่ากับ <strong>1 ลิตร</strong>', show: boxFigure({ long: 10, wide: 10, high: 10 }) },
+                { say: 'เปลี่ยนเป็นลิตรให้<strong>หารด้วย 1,000</strong> เปลี่ยนจากลิตรให้<strong>คูณด้วย 1,000</strong>', show: learnLines(['2,500 ลบ.ซม. → 2,500 ÷ 1,000 = <strong>2.5 ลิตร</strong>', '1.2 ลิตร → 1.2 × 1,000 = <strong>1,200 มล.</strong>']) },
+            ],
+        }, {
+            label: 'ลบ.ม. กับลิตร',
+            title: '1 ลูกบาศก์เมตร จุน้ำ 1,000 ลิตร',
+            steps: [
+                { say: 'ถังที่กว้าง ยาว สูง ด้านละ 1 เมตร คือ 1 ลูกบาศก์เมตร', show: boxFigure({ long: 1, wide: 1, high: 1, unit: 'ม.' }) },
+                { say: '1 เมตรคือ 100 ซม. จึงคูณกันได้ 1,000,000 ลบ.ซม. หารด้วย 1,000 เป็น <strong>1,000 ลิตร</strong>', show: learnLines(['100 × 100 × 100 = 1,000,000 ลบ.ซม.', '<strong>1 ลบ.ม. = 1,000 ลิตร</strong>']) },
+                { say: 'เปลี่ยนเป็นลิตรให้คูณด้วย 1,000 เปลี่ยนเป็น ลบ.ม. ให้หารด้วย 1,000', show: learnLines(['3.5 ลบ.ม. = <strong>3,500 ลิตร</strong>', '800 ลิตร = <strong>0.8 ลบ.ม.</strong>']) },
+            ],
+        }, {
+            label: 'สองหน่วย',
+            title: '2,050 ลบ.ซม. เท่ากับกี่ลิตร กี่มิลลิลิตร',
+            steps: [
+                { say: 'แยกเป็นพันก่อน ทุก 1,000 ลบ.ซม. คือ 1 ลิตร', show: learnLines(['2,050 = 2,000 + 50']) },
+                { say: 'ส่วนที่เหลือไม่ถึงพัน คือมิลลิลิตร', show: learnLines(['<strong>ตอบ 2 ลิตร 50 มิลลิลิตร</strong>']) },
+                { say: 'ระวังตอนรวมกลับ 2 ลิตร 50 มิลลิลิตร ไม่ใช่ 250 และไม่ใช่ 2,500', show: learnLines(['2 × 1,000 + 50 = <strong>2,050</strong>']) },
+            ],
+        }, {
+            label: 'เปรียบเทียบ',
+            title: '1.5 ลิตร กับ 1,050 ลบ.ซม.',
+            steps: [
+                { say: 'หน่วยไม่เหมือนกัน ยังเทียบตัวเลขไม่ได้ เปลี่ยนให้เป็น<strong>หน่วยเดียวกัน</strong>ก่อน', show: learnLines(['1.5 ลิตร = 1,500 ลบ.ซม.']) },
+                { say: 'แล้วจึงเทียบตัวเลข', show: learnLines(['1,500 &gt; 1,050', '<strong>1.5 ลิตร &gt; 1,050 ลบ.ซม.</strong>']) },
+            ],
+        }, {
+            label: 'กล่องจุเท่าไร',
+            title: 'หาความจุของกล่อง',
+            steps: [
+                { say: 'ความจุคือปริมาตรข้างใน หาด้วย กว้าง × ยาว × สูง', show: boxFigure({ long: 30, wide: 20, high: 20 }) },
+                { say: 'วัดเป็นเซนติเมตร จะได้ ลบ.ซม. แล้วหารด้วย 1,000 เป็นลิตร', show: learnLines(['20 × 30 × 20 = 12,000 ลบ.ซม.', '12,000 ÷ 1,000 = <strong>12 ลิตร</strong>']) },
+                { say: 'ถ้าวัดเป็นเมตร จะได้ ลบ.ม. ให้คูณด้วย 1,000 เป็นลิตร', show: learnLines(['1 × 2 × 1.5 = 3 ลบ.ม.', '3 × 1,000 = <strong>3,000 ลิตร</strong>']) },
+            ],
+        }, {
+            label: 'โจทย์ปัญหา',
+            title: 'ต้องเติมน้ำอีกกี่ลิตรจึงจะเต็ม',
+            steps: [
+                { say: 'ตู้ปลาสูง 30 ซม. มีน้ำสูง 20 ซม. ส่วนที่ยังว่างจึงสูง 30 − 20 = 10 ซม.', show: boxFigure({ long: 40, wide: 20, high: 30, water: 20 }) },
+                { say: 'หาปริมาตรของส่วนที่ว่าง', show: learnLines(['20 × 40 × 10 = 8,000 ลบ.ซม.']) },
+                { say: 'เปลี่ยนเป็นหน่วยที่โจทย์ถาม', show: learnLines(['8,000 ÷ 1,000 = 8', '<strong>ตอบ 8 ลิตร</strong>']) },
+            ],
+        }],
+    },
     { moved: 'menu_p5_linegraph' },
     { moved: 'menu_p5_barwrite' },
     { moved: 'menu_p5_wordproblem' },

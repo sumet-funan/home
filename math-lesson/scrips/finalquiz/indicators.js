@@ -434,7 +434,7 @@ var finalQuizIndicators = {
         { code: 'ค 1.1 ป.5/9', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาร้อยละไม่เกิน 2 ขั้นตอน', lesson: 'p5wordproblem', also: ['p5percentage'], build: function () { return finalWordProblem(wordProblemP5Builders.percent); } },
         { code: 'ค 2.1 ป.5/1', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาเกี่ยวกับความยาวที่มีการเปลี่ยนหน่วยและเขียนในรูปทศนิยม', lesson: 'p5measure', build: function () { return finalMeasure(measureBuilders.length); } },
         { code: 'ค 2.1 ป.5/2', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาเกี่ยวกับน้ำหนักที่มีการเปลี่ยนหน่วยและเขียนในรูปทศนิยม', lesson: 'p5measure', build: function () { return finalMeasure(measureBuilders.weight); } },
-        { code: 'ค 2.1 ป.5/3', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาเกี่ยวกับปริมาตรและความจุของทรงสี่เหลี่ยมมุมฉาก', lesson: 'p5volume', build: finalVolume },
+        { code: 'ค 2.1 ป.5/3', text: 'แสดงวิธีหาคำตอบของโจทย์ปัญหาเกี่ยวกับปริมาตรและความจุของทรงสี่เหลี่ยมมุมฉาก', lesson: 'p5volume', also: ['p5capacity'], build: finalVolume },
         { code: 'ค 2.1 ป.5/4', text: 'แสดงวิธีหาคำตอบเกี่ยวกับความยาวรอบรูปของรูปสี่เหลี่ยม และพื้นที่ของรูปสี่เหลี่ยมด้านขนานและขนมเปียกปูน', lesson: 'p5quadarea', build: finalQuadArea },
         { code: 'ค 2.2 ป.5/2', text: 'จำแนกรูปสี่เหลี่ยมโดยพิจารณาจากสมบัติของรูป', lesson: 'p5quadrilateral', build: finalQuadrilateral },
         { code: 'ค 2.2 ป.5/4', text: 'บอกลักษณะของปริซึม', lesson: 'p5prism', build: finalPrism },
