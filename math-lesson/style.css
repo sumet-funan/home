@@ -3217,6 +3217,24 @@ input[type=number] {
   stroke-linecap: round;
 }
 
+/* the line across is told apart from the two it cuts */
+.figure-cut {
+  stroke: var(--muted);
+}
+
+.figure-parallel {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.figure-mark {
+  font-size: 15px;
+  font-weight: 700;
+}
+
 .figure-tick {
   stroke: var(--muted);
   stroke-width: 1;
