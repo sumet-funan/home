@@ -21,3 +21,16 @@ A Thai-language, step-by-step 3D build guide for a 3×6 m gable salad greenhouse
 ## Image Color Diff (สีตรงกันไหม?)
 
 A Thai-language party-game helper: each player buys 3 snacks or drinks, photographs them on one phone, and the app finds each package's main colours and shows a **% similarity** for every pair across players (CIEDE2000 on the main colour, plus a secondary whole-palette score), with an adjustable "match" threshold (default 80%), a per-player summary and a shareable result image. Everything stays on the phone. Plain HTML/CSS/JS with no build step (ES modules, so serve over HTTP); tests with `node --test image-color-diff/test`, including the 34 Sharma ΔE2000 reference pairs. Live at https://sumet-funan.github.io/home/image-color-diff/.
+
+## Last Human Commit
+
+A Thai-language survival RPG about a developer who must decide when to trust AI work and when to verify it. This is an early build with the first two screens, made for phones in portrait. Only the built files are here; the source is in the private `last-human-commit` repository. Live at https://sumet-funan.github.io/home/last-human-commit/app/.
+
+To update it, run this in the source repository with both repositories side by side, then commit `last-human-commit/app/`:
+
+```bash
+npm ci
+npm run build -- --outDir ../home/last-human-commit/app --emptyOutDir
+```
+
+When Phaser or the font is upgraded, update `last-human-commit/THIRD_PARTY_LICENSES.txt` too.
