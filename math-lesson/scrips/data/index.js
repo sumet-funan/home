@@ -302,11 +302,20 @@ function fetchBestQuizResult(mode, size, kind, answerBy) {
         });
 }
 
-// Best round of everyone who has done this drill: the first five, plus the child
-// and whoever is just ahead. Null is a failed request.
+// This week's best round of everyone who has done this drill: the first five, plus
+// the child and whoever is just ahead. Null is a failed request.
 function fetchSpeedQuizRanking(mode, size, kind, answerBy) {
+    return callSpeedQuizRanking('speed_quiz_week_ranking', mode, size, kind, answerBy);
+}
+
+// Who won each week before this one, newest first. Null is a failed request.
+function fetchSpeedQuizWinners(mode, size, kind, answerBy) {
+    return callSpeedQuizRanking('speed_quiz_week_winners', mode, size, kind, answerBy);
+}
+
+function callSpeedQuizRanking(name, mode, size, kind, answerBy) {
     return supabaseClient
-        .rpc('speed_quiz_ranking', { p_mode: mode, p_kind: kind, p_size: size, p_answer_by: answerBy })
+        .rpc(name, { p_mode: mode, p_kind: kind, p_size: size, p_answer_by: answerBy })
         .then(function (result) {
             return result.error ? null : result.data;
         });

@@ -695,20 +695,100 @@ function loadSpeedQuizRanking() {
         return;
     }
 
-    let timed = speedQuizObj.kind === 'timed';
-    fetchSpeedQuizRanking(speedQuizObj.mode, timed ? SPEED_QUIZ_TIMED_SECONDS : speedQuizObj.size,
-        speedQuizObj.kind, speedQuizObj.answer).then(function (rows) {
+    let size = speedQuizObj.kind === 'timed' ? SPEED_QUIZ_TIMED_SECONDS : speedQuizObj.size;
+    let drill = [speedQuizObj.mode, size, speedQuizObj.kind, speedQuizObj.answer];
+
+    Promise.all([fetchSpeedQuizRanking.apply(null, drill), fetchSpeedQuizWinners.apply(null, drill)]).then(function (results) {
         // another drill or another child since then
         if (request !== speedQuizRankingRequest) {
             return;
         }
+        let rows = results[0];
         // nothing to show is better than an error a child can do nothing about
         $('#speedQuizRanking').toggle(rows !== null);
         if (rows !== null) {
+            renderSpeedQuizWinners(results[1] || []);
             renderSpeedQuizRanking(rows);
         }
     });
 }
+
+/* ---------- the week, and who won the ones before ---------- */
+
+const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const HOUR_MS = 60 * 60 * 1000;
+const WEEK_HOURS = 7 * 24;
+
+// The week turns over at midnight on Monday in Thailand, wherever the device is.
+// The first of January 1970 was a Thursday, four days before a Monday.
+function speedQuizWeekLeftText(now) {
+    let hoursIn = ((now / HOUR_MS + 7 - 4 * 24) % WEEK_HOURS + WEEK_HOURS) % WEEK_HOURS;
+    let left = WEEK_HOURS - hoursIn;
+
+    if (left > 24) {
+        return 'เริ่มใหม่ทุกวันจันทร์ เหลืออีก ' + Math.ceil(left / 24) + ' วัน';
+    }
+    return left > 1 ? 'วันสุดท้ายแล้ว เหลืออีก ' + Math.floor(left) + ' ชั่วโมง' : 'เหลือไม่ถึง 1 ชั่วโมง';
+}
+
+function speedQuizWeekText(weekStart) {
+    let parts = weekStart.split('-').map(Number);
+    let first = new Date(parts[0], parts[1] - 1, parts[2]);
+    let last = new Date(parts[0], parts[1] - 1, parts[2] + 6);
+    let month = function (date) { return ' ' + THAI_MONTHS[date.getMonth()]; };
+
+    return first.getDate() + (first.getMonth() === last.getMonth() ? '' : month(first)) + ' – ' + last.getDate() + month(last);
+}
+
+function speedQuizFace(name) {
+    return $('<span class="sq-rank-face" aria-hidden="true">')
+        .css('background', speedQuizFaceColour(name))
+        .text(Array.from(name)[0].toUpperCase());
+}
+
+function speedQuizLastWinner(winners) {
+    let mine = winners.find(function (row) { return row.is_me; });
+    let shown = mine || winners[0];
+    let others = winners.length > 1 ? ' ร่วมกับอีก ' + (winners.length - 1) + ' คน' : '';
+
+    return [
+        speedQuizFace(shown.username).append('<i class="bi bi-trophy-fill"></i>'),
+        $('<span class="sq-winner-words">').append(
+            $('<small>').text('ผู้ชนะสัปดาห์ที่แล้ว' + others),
+            $('<b>').text(mine ? shown.username + ' (เธอเอง!)' : shown.username)
+        ),
+        $('<span class="sq-rank-value">').text(formatSpeedQuizBest(shown.value)),
+    ];
+}
+
+function renderSpeedQuizWinners(winners) {
+    let last = winners.filter(function (row) { return row.weeks_ago === 1; });
+
+    $('#speedQuizRankingLeft').text(speedQuizWeekLeftText(Date.now()));
+    $('#speedQuizWinner')
+        .toggle(last.length > 0)
+        .toggleClass('is-me', last.some(function (row) { return row.is_me; }))
+        .empty()
+        .append(last.length ? speedQuizLastWinner(last) : []);
+
+    $('#speedQuizWinnersBtn').toggle(winners.length > 0).attr('aria-expanded', false);
+    $('#speedQuizWinners').hide().empty().append(winners.map(function (row, i) {
+        // level winners share the week they won
+        let isSameWeek = i > 0 && winners[i - 1].week_start === row.week_start;
+        return $('<li class="sq-winners-row">').toggleClass('is-me', row.is_me).toggleClass('is-same-week', isSameWeek).append(
+            $('<span class="sq-winners-week">').text(isSameWeek ? 'ร่วมกับ' : speedQuizWeekText(row.week_start)),
+            speedQuizFace(row.username),
+            $('<span class="sq-rank-name">').text(row.username),
+            $('<span class="sq-rank-value">').text(formatSpeedQuizBest(row.value))
+        );
+    }));
+}
+
+$('#speedQuizWinnersBtn').on('click', function () {
+    let isOpen = $(this).attr('aria-expanded') === 'true';
+    $(this).attr('aria-expanded', !isOpen);
+    $('#speedQuizWinners').toggle(!isOpen);
+});
 
 function speedQuizRankingNote(rows) {
     let timed = speedQuizObj.kind === 'timed';
@@ -716,7 +796,7 @@ function speedQuizRankingNote(rows) {
 
     if (at === -1) {
         let how = timed ? 'ลองทำสักรอบ' : 'ทำให้ถูกครบทุกข้อ';
-        return rows.length ? how + ' แล้วชื่อของเธอจะขึ้นที่นี่' : 'ยังไม่มีใครขึ้นอันดับ ' + how + ' มาเป็นคนแรกกัน';
+        return rows.length ? how + ' แล้วชื่อของเธอจะขึ้นที่นี่' : 'สัปดาห์นี้ยังไม่มีใครขึ้นอันดับ ' + how + ' มาเป็นคนแรกกัน';
     }
 
     let me = rows[at];
@@ -757,9 +837,7 @@ function speedQuizRankRow(row) {
         .attr('data-place', row.place)
         .append(
             $('<b class="sq-rank-place">').text(row.place),
-            $('<span class="sq-rank-face" aria-hidden="true">')
-                .css('background', speedQuizFaceColour(row.username))
-                .text(Array.from(row.username)[0].toUpperCase()),
+            speedQuizFace(row.username),
             $('<span class="sq-rank-name">').text(row.username),
             $('<span class="sq-rank-value">').text(formatSpeedQuizBest(row.value))
         );

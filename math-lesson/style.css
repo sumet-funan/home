@@ -1542,6 +1542,134 @@ body.sq-running .app-navbar {
   margin-bottom: 10px;
 }
 
+.sq-ranking-left {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* last week's winner, in gold above the new week's list */
+.sq-winner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 520px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: #fff3cc;
+  color: #5c3d00;
+  text-align: left;
+}
+
+.sq-winner .sq-rank-face {
+  position: relative;
+}
+
+.sq-winner .sq-rank-face i {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffc930;
+  color: #6e4a00;
+  font-size: 0.8rem;
+  line-height: 24px;
+}
+
+.sq-winner-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.sq-winner-words small,
+.sq-winner-words b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sq-winner-words b {
+  font-size: 1.1rem;
+}
+
+.sq-winner .sq-rank-value {
+  color: inherit;
+  font-weight: 700;
+}
+
+.sq-winners-btn {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sq-winners-btn .bi-chevron-down {
+  display: inline-block;
+  transition: transform 0.2s var(--ease);
+}
+
+.sq-winners-btn[aria-expanded="true"] .bi-chevron-down {
+  transform: rotate(180deg);
+}
+
+/* a year of weeks scrolls in its own box, which ends half way down a row to show it */
+.sq-winners {
+  width: 100%;
+  max-width: 520px;
+  max-height: 308px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  text-align: left;
+}
+
+.sq-winners-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  border-top: 1px solid var(--border);
+}
+
+.sq-winners-row.is-same-week {
+  border-top-color: transparent;
+}
+
+.sq-winners-week {
+  flex: 0 0 116px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.sq-winners-row .sq-rank-face {
+  flex-basis: 34px;
+  height: 34px;
+  font-size: 1rem;
+  line-height: 34px;
+}
+
+/* on a phone the name needs the room more than the face does */
+@media (max-width: 480px) {
+  .sq-winners-row .sq-rank-face {
+    display: none;
+  }
+}
+
+.sq-winners-row.is-me :is(.sq-rank-name, .sq-rank-value) {
+  color: var(--accent);
+}
+
 .sq-ranks {
   width: 100%;
   max-width: 520px;

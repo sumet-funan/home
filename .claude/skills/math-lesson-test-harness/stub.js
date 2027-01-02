@@ -7,7 +7,8 @@
 // as the real thing does. Tests steer the data through window globals:
 //   __stats      rows for rpc/lesson_stats_since (lesson_id, total, correct, accuracy_pct, last_practiced_at, avg_response_ms)
 //   __days       rows for rpc/daily_activity, oldest first ({ day: 'YYYY-MM-DD', answers })
-//   __ranking    rows for rpc/speed_quiz_ranking, best first ({ place, username, value, is_me })
+//   __ranking    rows for rpc/speed_quiz_week_ranking, best first ({ place, username, value, is_me })
+//   __winners    rows for rpc/speed_quiz_week_winners, newest first ({ week_start, weeks_ago, username, value, is_me })
 //   __attempts   rows for GET attempts
 //   __quizRows   rows for GET quiz_results
 //   __fqRows     rows for GET final_quiz_results ({ grade, correct_count, total, created_at })
@@ -200,8 +201,10 @@
         return window.__fail.stats ? fail() : json(user ? (window.__stats || []) : []);
       case '/rest/v1/rpc/daily_activity':
         return window.__fail.days ? fail() : json(user ? (window.__days || []) : []);
-      case '/rest/v1/rpc/speed_quiz_ranking':
+      case '/rest/v1/rpc/speed_quiz_week_ranking':
         return window.__fail.ranking ? fail() : json(user ? (window.__ranking || []) : []);
+      case '/rest/v1/rpc/speed_quiz_week_winners':
+        return window.__fail.ranking ? fail() : json(user ? (window.__winners || []) : []);
       case '/rest/v1/profiles':
         if (window.__fail.profiles) {
           return fail();
