@@ -24,7 +24,7 @@ A Thai-language party-game helper: each player buys 3 snacks or drinks, photogra
 
 ## Last Human Commit
 
-A Thai-language survival RPG about a developer who must decide when to trust AI work and when to verify it. This is an early build with the first two screens, made for phones in portrait. Only the built files are here; the source is in the private `last-human-commit` repository. Live at https://sumet-funan.github.io/home/last-human-commit/app/.
+A Thai-language survival RPG about a developer who must decide when to trust AI work and when to verify it. This is an early build that ends before festival night, made for phones in portrait. Only the built files are here; the source is in the private `last-human-commit` repository. Live at https://sumet-funan.github.io/home/last-human-commit/app/.
 
 To update it, run this in the source repository with both repositories side by side, then commit `last-human-commit/app/`:
 
